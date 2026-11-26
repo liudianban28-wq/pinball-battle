@@ -977,6 +977,32 @@ func build_match() -> Array:
 	return list
 
 
+# ── 随包附带的作者数值 ──
+# 首次运行（用户目录还没有 roster.json）时，把 默认数值.gd 里那套调好的参数
+# 灌进默认阵容，让别人开箱就是作者手感，而不是代码写死的初始值。
+#   ⚠ 只挂在「读不到存档」这一条路上。玩家自己有存档时一行都不碰。
+const AUTHOR_DEFAULTS := preload("res://默认数值.gd")
+
+func _apply_author_defaults() -> void:
+	for b in balls:
+		var scr = b.get_script()
+		if scr is Script:
+			var tpl: Dictionary = AUTHOR_DEFAULTS.TEMPLATES.get(scr.resource_path, {})
+			if not tpl.is_empty():
+				_apply_saved(b, tpl)
+		# apply_saved_params 只写 max_hp，当前血量得跟着一起抬
+		b.hp = b.max_hp
+
+	# 模板库也铺上：之后在球库里加新球，照抄的是这套数值而不是代码默认值
+	templates = AUTHOR_DEFAULTS.TEMPLATES.duplicate(true)
+
+	if AUTHOR_DEFAULTS.TIME_LIMIT > 0.0:
+		time_limit = AUTHOR_DEFAULTS.TIME_LIMIT
+	arena_side = clampf(AUTHOR_DEFAULTS.ARENA_SIDE, ARENA_MIN, ARENA_MAX)
+	arena_custom = AUTHOR_DEFAULTS.ARENA_CUSTOM
+	ARENA = Rect2(Vector2.ZERO, Vector2(arena_side, arena_side))
+
+
 # 开战前把打过的痕迹清掉，血量回到配置值
 func _restore_roster() -> void:
 	# ⚠ 上一局留下的毛猴（大圣亡语分身）先清掉。
@@ -1317,6 +1343,7 @@ func _open_setup() -> void:
 	if balls.is_empty():
 		if not _load_roster():
 			balls = build_match()
+			_apply_author_defaults()
 
 	_new_ui()
 	_expand_ui(true)

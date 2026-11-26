@@ -10,12 +10,16 @@
 
 ## 直接玩（不用装任何东西）
 
-去 **[Releases](../../releases)** 下 `弹球对战.exe`，双击就玩。游戏内容全部封在这一个 exe 里。
+去 **[Releases](../../releases)** 下 **`PinballBattle_v1.0.1.exe`**，双击就玩。游戏内容全部封在这一个 exe 里。
+
+> 下载下来叫 `PinballBattle_v1.0.1.exe`，就是作者本机那个 `弹球对战.exe`，**一个字节都没改**。GitHub 不接受中文附件名，只能换成英文，改个名不影响运行。
+
+> 如果 Releases 里暂时没有附件，用下面的「从源码跑」，双击 `play.bat` 一样能玩，只是第一次会顺手把引擎下下来。
 
 **校验下载完整性**（PowerShell）：
 
 ```powershell
-Get-FileHash .\弹球对战.exe -Algorithm SHA256
+Get-FileHash .\PinballBattle_v1.0.1.exe -Algorithm SHA256
 ```
 
 应该得到：
@@ -32,16 +36,13 @@ Get-FileHash .\弹球对战.exe -Algorithm SHA256
 
 ## 从源码跑
 
-1. 装 **Godot 4.7.2**（版本要一致）：<https://godotengine.org/download/windows/>
-2. 双击 `play.bat`
-   - 它会自动找 Godot：先看环境变量 `GODOT`，再找 `D:\SteamLibrary\...`、`C:\Program Files\Godot\...`、PATH 里的 `godot.exe`
-   - 都找不到就手动指定：
-     ```bat
-     set GODOT=你的路径\godot.windows.opt.tools.64.exe
-     ```
-3. 或者用 Godot 项目管理器「导入」→ 选本目录的 `project.godot`
+1. **双击 `play.bat`** —— 就这一步
+   - 它会自己找 Godot 4.7.2：先看环境变量 `GODOT`，再扫常见安装位置（含 Steam 版），最后翻 PATH
+   - **一个都没找到，它会直接问你要不要自动下载**（约 82 MB，只下一次，存到 `%LOCALAPPDATA%\GodotPortable`）
+   - 下完自动启动，以后双击就能玩
+2. 也可以手动用 Godot 项目管理器「导入」→ 选本目录的 `project.godot`
 
-> ⚠ **第一次打开要等两三分钟**。仓库里没带 `.godot` 缓存（本地重建有 398 MB，而且每台机器都会自己生成），Godot 要把贴图和音频重新导入一遍。这不是缺文件。
+> ⚠ **第一次打开要等两三分钟**。仓库里没带 `.godot` 缓存（本地重建有 398 MB，而且每台机器都会自己生成），Godot 要把贴图和音频重新导入一遍。这不是卡死，也不是缺文件。
 
 ### 操作
 
@@ -54,29 +55,34 @@ Get-FileHash .\弹球对战.exe -Algorithm SHA256
 
 ---
 
-## 数值（想玩到作者那套手感就拷这个）
+## 数值：开箱就是作者调好的那一套
 
-游戏启动时会去用户目录找 `roster.json`，找到就按里面的数值来，**找不到才用代码里写死的默认值**。
+**不用手动拷任何文件。** 首次启动时，游戏会自动把作者调的 24 套参数灌进默认名单——别人下载下来直接玩，玩到的就是作者的手感，不是代码里写死的初始值。
 
-也就是说：你 clone 下来直接跑，玩的是**代码默认数值**，不是作者调过的那一套。
+实现方式是 `默认数值.gd`（由作者存档 `数值存档/roster.json` 自动生成，是 `.gd` 常量而不是外部 json，所以打包成 exe 也不会丢）。`main.gd` 里 `_apply_author_defaults()` 只在**读不到存档**时才会跑，玩家自己有存档时一行都不碰。
 
-想要的作者手感：先随便运行一次游戏让目录生成，然后把 [`数值存档/roster.json`](数值存档/roster.json) 覆盖到
+想恢复成代码默认值：把下面这个文件删掉再启动即可。
 
 ```
 C:\Users\<用户名>\AppData\Roaming\Godot\app_userdata\弹球对战\roster.json
 ```
 
-24 颗球每一格的中文标签见 [`数值存档/我的数值.md`](数值存档/我的数值.md)。
+对照用：
+- [`数值存档/roster.json`](数值存档/roster.json)：作者打包时的存档原件
+- [`数值存档/我的数值.md`](数值存档/我的数值.md)：24 颗球每一格参数的中文对照表
 
 ---
 
 ## 目录结构
 
 ```
+├─ play.bat               ★ 双击这个启动（自动找引擎 / 找不到就问你要不要下）
+├─ launcher.ps1           play.bat 的实际逻辑
 ├─ project.godot          工程配置（config/version = "1.0.1"）
 ├─ main.gd / main.tscn    主场景与主循环（258 KB 那个就是它）
 ├─ ball_base.gd           球的基类
 ├─ codex.gd               图鉴
+├─ 默认数值.gd            ★ 作者调好的 24 套参数（首次启动自动套用）
 ├─ balls/                 23 颗球，一球一脚本；art/ 是贴图
 ├─ entities/              实体
 ├─ fx/ textures/          绘制与贴图
@@ -85,7 +91,7 @@ C:\Users\<用户名>\AppData\Roaming\Godot\app_userdata\弹球对战\roster.json
 ├─ 特效/                  pixelfx 序列帧 + 水系素材（见 CREDITS.md）
 ├─ _工具/                 素材处理、裁图、量尺寸的一次性脚本
 ├─ _版本存档/             历史版本留档
-├─ 数值存档/              作者调好的数值 + 说明
+├─ 数值存档/              作者打包时的存档原件 + 中文对照表
 ├─ docs/                  原始打包说明、文件清单（含逐文件 SHA256）
 ├─ CREDITS.md             ★ 第三方素材署名，必须保留
 └─ VERSION.md             版本账本
