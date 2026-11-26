@@ -1,0 +1,215 @@
+# 球底下：水（画在球下面，球永远露出来）+ 手里那把戟
+func draw_under(ci, _font) -> void:
+	if not alive:
+		return
+
+	# ① 命中留下的一圈水环 + 水渍
+	_draw_fx_rings(ci)
+
+	# ② 旋转带起的水：沿弧连续的水膜 + 切线甩出的水珠
+	if mode == Mode.SPIN:
+		_draw_water_spin(ci)
+
+	# ③ 命中射流（从接触点沿插入方向挤出去的水）
+	_draw_fx_jets(ci)
+
+	# ④ 手里那把戟：画在球【后面】，杆子从球底下穿出来（视频里就是这样）
+	if mode == Mode.IDLE or mode == Mode.SPIN:
+		if mode == Mode.SPIN:
+			_draw_trident_ghosts(ci)
+		_draw_trident(ci, pos, spear_dir, _glow_now())
+
+	# ⑤ 飞出去时拖几道残影
+	if (mode == Mode.THROW or mode == Mode.BACK) and fly_trails.size() >= 2:
+		var m: int = fly_trails.size()
+		for i in range(0, m - 1):
+			var f: float = float(i + 1) / float(m)
+			_ghost_fill(ci, fly_trails[i]["p"], fly_trails[i]["d"],
+				Color(0.56, 0.92, 1.0, 0.16 * f * f))
+
+
+# 接触爆点 + 白芯：必须压在戟和球之上（叉尖就顶在接触点上，画在下面会被完全盖住）
+func draw_overlay(ci, _font) -> void:
+	if not alive:
+		return
+	_draw_fx_burst(ci)
+
+
+# ═══════════════════════════════════════════════════════════════
+#  水特效
+# 素材：KanaWorks_AI（kanaworks-sakuga-vfx，免费商用，必须署名，见 CREDITS.md）
+# 做法照《水流棍旋-美术规格》：水膜=同一片月牙沿弧叠很多次、每次极淡；
+# 水珠沿【切线】甩出（不是径向）；命中=接触点定向射流，不是八方向开花
+# ═══════════════════════════════════════════════════════════════
+
+# 素材是按「球半径 44」做的，我们球半径 52，整体按比例放大
+func _fx_k() -> float:
+	return radius / 44.0
+
+
+# 画一格图集：center 是世界坐标，px 是这一格显示多大（世界单位），rot 是旋转
+func _fx_blit(ci, tex: Texture2D, frame: int, center: Vector2, px: float,
+		alpha: float, rot: float) -> void:
+	if alpha <= 0.004:
+		return
+	var f: int = frame
+	var sx: float = float(f % FX_COLS) * float(FX_CELL)
+	var sy: float = float(f / FX_COLS) * float(FX_CELL)
+	var s: float = px / float(FX_CELL)
+	var base := _base_xf()
+	ci.draw_set_transform_matrix(base * Transform2D(rot, Vector2(s, s), 0.0, center))
+	ci.draw_texture_rect_region(tex,
+		Rect2(-FX_CELL * 0.5, -FX_CELL * 0.5, FX_CELL, FX_CELL),
+		Rect2(sx, sy, FX_CELL, FX_CELL), Color(1, 1, 1, alpha))
+	ci.draw_set_transform_matrix(base)
+
+
+# 当前的世界变换（跟 main._world_xform 一致），画完必须还原
+func _base_xf() -> Transform2D:
+	if world == null:
+		return Transform2D.IDENTITY
+	return Transform2D(0.0, Vector2(world.world_zoom, world.world_zoom), 0.0, world.world_off)
+
+
+# 旋转带起的水
+func _draw_water_spin(ci) -> void:
+	var kk: float = _fx_k()
+	var k: float = clampf(mode_t / maxf(spin_time, 0.05), 0.0, 1.0)
+	var grow: float = 0.55 + 0.45 * (1.0 - pow(1.0 - k, 3.0))
+	var base_sz: float = _tip_len() * 1.58
+	var axis: float = deg_to_rad(35.0)
+
+	# 水膜：同一片月牙沿弧叠 16 次，每片极淡 —— 叠加积分出来才是连续的一片水，
+	# 单片高 alpha 会读成「七片各转各的月亮」（那是电风扇，不是水）
+	var ns := 16
+	var span := 3.3
+	for j in range(ns, 0, -1):
+		var aj: float = spin_angle - (float(j) / float(ns)) * span
+		var dirj: Vector2 = Vector2.UP.rotated(aj)
+		var tipj: Vector2 = pos + dirj * _tip_len()
+		var inward: Vector2 = -dirj
+		var ang_in: float = atan2(inward.y, inward.x)
+		var sz: float = base_sz * (1.0 - float(j) * 0.006) * (0.85 + 0.15 * grow)
+		var a: float = 0.10 * pow(1.0 - float(j) / float(ns + 2), 1.15)
+		if a < 0.006:
+			continue
+		_fx_blit(ci, TEX_SLASH, 0, tipj - inward * (0.15 * sz), sz, a, ang_in - axis)
+
+	# 刃口：最前一片必须实，否则整片水糊成雾，看不出「有把戟在切」
+	var tip_now: Vector2 = pos + Vector2.UP.rotated(spin_angle) * _tip_len()
+	var inward_now: Vector2 = -Vector2.UP.rotated(spin_angle)
+	var ang_now: float = atan2(inward_now.y, inward_now.x)
+	var sz_now: float = base_sz * 1.06 * (0.85 + 0.15 * grow)
+	_fx_blit(ci, TEX_SLASH, 0, tip_now - inward_now * (0.15 * sz_now),
+		sz_now, 0.62, ang_now - axis)
+	# 刃口那团冷光
+	ci.draw_circle(tip_now, sz_now * 0.26, Color(0.43, 0.84, 0.96, 0.16))
+
+	# 水珠：贴着台面沿切线滑走，没有重力
+	for d in fx_drops:
+		var t: float = float(d["t"])
+		var kk2: float = clampf(t / 0.36, 0.0, 1.0)
+		var p: Vector2 = d["p"]
+		var rr: float = float(d["r"]) * (1.0 - kk2 * 0.5)
+		var a2: float = 0.55 * pow(1.0 - kk2, 2.0)
+		ci.draw_circle(p, rr * 1.9, Color(0.51, 0.86, 0.97, a2 * 0.35))
+		ci.draw_circle(p, rr, Color(0.92, 0.99, 1.0, a2))
+		var v: Vector2 = d["v"]
+		if v.length() > 1.0:
+			ci.draw_line(p, p - v.normalized() * (rr * 3.4),
+				Color(0.74, 0.94, 1.0, a2 * 0.45), maxf(0.8, rr * 0.8))
+
+
+	# 冰蓝色的整戟残影（不只是尖头：每一点都以同一角速度扫过同一段角）
+func _draw_trident_ghosts(ci) -> void:
+	var ng := 6
+	var gst := 0.16 / float(ng)
+	for j in range(ng, 0, -1):
+		var a: float = 0.050 * pow(1.0 - float(j) / float(ng + 3), 1.15)
+		_ghost_fill(ci, pos, Vector2.UP.rotated(spin_angle - float(j) * gst),
+			Color(0.56, 0.92, 1.0, a * 3.4))
+
+
+# 命中射流：从接触点沿冲量方向挤出去的一道水 + 一点反向回溅
+func _draw_fx_jets(ci) -> void:
+	var kk: float = _fx_k()
+	var axis: float = deg_to_rad(35.0)
+	for h in fx_hits:
+		var t: float = float(h["t"])
+		if t >= 0.24:
+			continue
+		var prog: float = clampf(t / 0.24, 0.0, 1.0)
+		var sc: float = float(h["sc"])
+		var c: Vector2 = h["c"]
+		var dir: Vector2 = h["d"]
+		var base_a: float = atan2(dir.y, dir.x)
+		var frame: int = 4 + int(prog * 7.0)
+		# 主线射流：沿冲量方向串成一条，从接触点往外推
+		for k in range(4):
+			var a: float = base_a + (_hash1(k + 2) - 0.5) * 0.34
+			var dist: float = (radius * 1.04 + (18.0 + 62.0 * prog) * (float(k) + 1.0) * 0.30) * sc * kk
+			var sz: float = (150.0 + 90.0 * prog) * sc * kk * (1.0 - float(k) * 0.05)
+			_fx_blit(ci, TEX_SLASH, frame, c + Vector2(cos(a), sin(a)) * dist,
+				sz, 0.85 * sc * (1.0 - prog * 0.55) * (0.95 - 0.14 * float(k)),
+				a + PI * 0.5 - axis)
+		# 反向回溅：少量、短、弱。没有回溅，冲击会显得「无阻力」
+		for k in range(2):
+			var a2: float = base_a + PI + (_hash1(k + 31) - 0.5) * 0.85
+			var d2: float = (18.0 + 56.0 * prog) * sc * kk
+			_fx_blit(ci, TEX_SLASH, 6, c + Vector2(cos(a2), sin(a2)) * d2,
+				92.0 * sc * kk, 0.30 * sc * (1.0 - prog), a2 + PI * 0.5 - axis)
+
+
+# 命中水环 / 水渍（画在球下面）
+func _draw_fx_rings(ci) -> void:
+	var kk: float = _fx_k()
+	for h in fx_hits:
+		var t: float = float(h["t"])
+		if t >= 0.24:
+			continue
+		var prog: float = clampf(t / 0.24, 0.0, 1.0)
+		var sc: float = float(h["sc"])
+		var bp: Vector2 = h["bp"]
+		var ds: float = 400.0 * sc * (0.85 + 0.5 * prog) * kk
+		# 水环用 impact 图集第 30-44 帧；裁图时从第 24 帧起头的，所以减 24
+		_fx_blit(ci, TEX_IMPACT, 30 - IMPACT_ROW0 + int(prog * 14.0), bp, ds,
+			0.26 * (1.0 - prog), 0.0)
+		# 台面上摊开的水渍
+		if prog < 0.6:
+			_fx_blit(ci, TEX_IMPACT, 43 - IMPACT_ROW0, bp, ds * 1.25,
+				0.12 * (1.0 - prog / 0.6), 0.0)
+
+
+# 接触爆点 + 白芯（压在所有东西之上）
+func _draw_fx_burst(ci) -> void:
+	var kk: float = _fx_k()
+	var axis: float = deg_to_rad(35.0)
+	for h in fx_hits:
+		var t: float = float(h["t"])
+		if t >= 0.26:
+			continue
+		var prog: float = clampf(t / 0.26, 0.0, 1.0)
+		var sc: float = float(h["sc"])
+		var c: Vector2 = h["c"]
+		var dir: Vector2 = h["d"]
+		var base_a: float = atan2(dir.y, dir.x)
+		var frame: int = 4 + int(prog * 6.0)
+		for k in range(6):
+			var a: float = float(k) / 6.0 * TAU + base_a + 0.5
+			var d: float = (22.0 + 78.0 * prog) * sc * kk
+			var sz: float = (100.0 + 70.0 * prog) * sc * kk
+			_fx_blit(ci, TEX_SLASH, frame, c + Vector2(cos(a), sin(a)) * d,
+				sz, 0.58 * sc * (1.0 - prog * 0.85), a + PI * 0.5 - axis)
+		# 白芯：0.06 秒，一瞬
+		if t < 0.06:
+			var a0: float = 0.55 * (1.0 - t / 0.06)
+			ci.draw_circle(c, 70.0 * kk, Color(0.59, 0.96, 1.0, a0 * 0.35))
+			ci.draw_circle(c, 44.0 * kk, Color(0.82, 0.98, 1.0, a0 * 0.55))
+			ci.draw_circle(c, 24.0 * kk, Color(1.0, 1.0, 1.0, a0))
+
+
+# 确定性伪随机（同一帧重画结果一致，截图才可复现）
+func _hash1(n: int) -> float:
+	var x: float = sin(float(n) * 127.1) * 43758.5453
+	return x - floor(x)
+

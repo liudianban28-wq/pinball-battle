@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>球图标画板</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 18px;
+    background: #12121a; color: #d8d8e2;
+    font: 14px/1.5 "Microsoft YaHei", system-ui, sans-serif;
+  }
+  h1 { font-size: 17px; margin: 0 0 4px; font-weight: 600; color: #f0f0f6; }
+  .tip { color: #7c7c8c; font-size: 12px; margin-bottom: 14px; }
+  .row { display: flex; gap: 16px; align-items: flex-start; }
+  .card { background: #1c1c26; border: 1px solid #2b2b38; border-radius: 10px; padding: 14px; }
+  canvas { display: block; image-rendering: pixelated; cursor: crosshair; }
+  #cv { border-radius: 8px; background: #14141c; touch-action: none; }
+  .side { width: 320px; display: flex; flex-direction: column; gap: 10px; }
+  .label { font-size: 12px; color: #85859a; margin-bottom: 4px; }
+  .sw { width: 26px; height: 26px; border-radius: 6px; border: 2px solid transparent; cursor: pointer; }
+  .sw.on { border-color: #fff; }
+  .pal { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  button {
+    background: #2a2a38; color: #e2e2ee; border: 1px solid #3a3a4c;
+    border-radius: 7px; padding: 7px 12px; cursor: pointer; font-size: 13px;
+  }
+  button:hover { background: #343446; }
+  button.on { background: #3d5afe; border-color: #5a72ff; color: #fff; }
+  button.go { background: #c62828; border-color: #e03a3a; color: #fff; }
+  input[type=text], input[type=number], select {
+    background: #14141c; color: #e2e2ee; border: 1px solid #3a3a4c;
+    border-radius: 6px; padding: 5px 8px; font-size: 13px;
+  }
+  input[type=color] { width: 34px; height: 26px; padding: 0; border: 1px solid #3a3a4c; background: #14141c; border-radius: 6px; }
+  textarea {
+    width: 100%; height: 108px; resize: vertical;
+    background: #101018; color: #9fe0a0; border: 1px solid #2b2b38;
+    border-radius: 7px; padding: 8px; font: 11px/1.4 Consolas, monospace;
+  }
+  .pv { background: #14141c; border-radius: 8px; padding: 8px; display: flex; gap: 12px; align-items: center; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chk { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #a8a8bc; }
+</style>
+</head>
+<body>
+<h1>球图标画板</h1>
+<div class="tip">左键涂色 · 右键擦掉 · 拖是连着涂。画完点「复制数据」把那段字发我，或者「下载 PNG」把图发我，我直接落进游戏。</div>
+
+<div class="row">
+  <div class="card">
+    <canvas id="cv" width="384" height="384"></canvas>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+      <button id="tBrush" class="on">画笔</button>
+      <button id="tErase">橡皮</button>
+      <button id="tFill">油漆桶</button>
+      <button id="tPick">吸色</button>
+      <button id="undo">撤销</button>
+      <button id="clear">清空</button>
+      <span style="flex:1"></span>
+      <span class="label" style="margin:0">格子</span>
+      <select id="size">
+        <option value="8">8×8</option>
+        <option value="12" selected>12×12</option>
+        <option value="16">16×16</option>
+        <option value="24">24×24</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <div class="label">颜色</div>
+      <div class="pal" id="pal"></div>
+      <div class="pal" style="margin-top:8px">
+        <input type="color" id="pick" value="#68c0e4">
+        <span class="label" style="margin:0">自己调</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">预览（左：游戏里的大小 124px　右：放大 248px）</div>
+      <div class="pv">
+        <canvas id="pv1" width="124" height="124"></canvas>
+        <canvas id="pv2" width="248" height="248"></canvas>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
+        <span class="label" style="margin:0">号码</span>
+        <input type="text" id="num" value="24" maxlength="3" style="width:56px">
+        <input type="color" id="numcol" value="#2b1a3a">
+        <label class="chk"><input type="checkbox" id="shownum" checked> 显示</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">交给我：复制这段 / 或下载文件</div>
+      <textarea id="out" readonly></textarea>
+      <div class="btns" style="margin-top:8px">
+        <button id="copy" class="go">复制数据</button>
+        <button id="png">下载 PNG</button>
+        <button id="json">下载 JSON</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var PRESETS = ["#68c0e4", "#fbd00f", "#fbf7f6", "#2b1a3a", "#6a4686", "#111111"];
+  var cv = document.getElementById("cv");
+  var ctx = cv.getContext("2d");
+
+  var size = 12;
+  var cells = [];          // "" = 空，否则是 #rrggbb
+  var color = PRESETS[0];
+  var tool = "brush";
+  var history = [];
+  var drawing = false;
+  var lastCell = null;
+
+  var numEl = document.getElementById("num");
+  var numColEl = document.getElementById("numcol");
+  var showNumEl = document.getElementById("shownum");
+  var outEl = document.getElementById("out");
+
+  function cellPx() { return cv.width / size; }
+
+  // ── 初始图：照现在游戏里的曼巴球铺一遍，方便在上面改 ──
+  function seed() {
+    cells = [];
+    for (var y = 0; y < size; y++) {
+      for (var x = 0; x < size; x++) {
+        var dx = (x + 0.5 - size / 2) / (size / 2);
+        var dy = (y + 0.5 - size / 2) / (size / 2);
+        if (Math.sqrt(dx * dx + dy * dy) > 0.99) { cells.push(""); continue; }
+        cells.push(y < size / 2 ? "#68c0e4" : "#fbd00f");
+      }
+    }
+    // 中间的白牌（12 格时是 6×5，其它尺寸按比例）
+    var w = Math.round(size * 0.5), h = Math.round(size * 0.42);
+    var x0 = Math.round((size - w) / 2), y0 = Math.round(size * 0.31);
+    for (var yy = y0; yy < Math.min(y0 + h, size); yy++)
+      for (var xx = x0; xx < Math.min(x0 + w, size); xx++)
+        if (cells[yy * size + xx] !== "") cells[yy * size + xx] = "#fbf7f6";
+  }
+
+  function resetBig() {
+    history.push(cells.slice());
+    if (history.length > 60) history.shift();
+  }
+
+  // ── 画板 ──
+  function draw() {
+    var p = cellPx();
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = "#14141c";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+
+    for (var y = 0; y < size; y++) {
+      for (var x = 0; x < size; x++) {
+        var c = cells[y * size + x];
+        if (!c) continue;
+        ctx.fillStyle = c;
+        ctx.fillRect(Math.round(x * p), Math.round(y * p), Math.ceil(p), Math.ceil(p));
+      }
+    }
+
+    // 圆外压暗，给个「球」的边界提示
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, cv.width, cv.height);
+    ctx.arc(cv.width / 2, cv.height / 2, cv.width / 2, 0, Math.PI * 2, true);
+    ctx.fillStyle = "rgba(0,0,0,0.55)";
+    ctx.fill("evenodd");
+    ctx.restore();
+
+    // 网格
+    ctx.strokeStyle = "rgba(255,255,255,0.07)";
+    ctx.lineWidth = 1;
+    for (var i = 1; i < size; i++) {
+      ctx.beginPath(); ctx.moveTo(Math.round(i * p) + 0.5, 0); ctx.lineTo(Math.round(i * p) + 0.5, cv.height); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, Math.round(i * p) + 0.5); ctx.lineTo(cv.width, Math.round(i * p) + 0.5); ctx.stroke();
+    }
+    // 圆
+    ctx.strokeStyle = "rgba(255,255,255,0.16)";
+    ctx.beginPath();
+    ctx.arc(cv.width / 2, cv.height / 2, cv.width / 2 - 1, 0, Math.PI * 2);
+    ctx.stroke();
+
+    drawNumber(ctx, cv.width);
+  }
+
+  function drawNumber(g, box) {
+    var t = numEl.value.trim();
+    if (!showNumEl.checked || !t) return;
+    g.save();
+    g.fillStyle = numColEl.value;
+    g.font = "700 " + Math.round(box * 0.345) + "px 'Microsoft YaHei', Arial, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(t, box / 2, box / 2 + box * 0.012);
+    g.restore();
+  }
+
+  // ── 预览：先画到离屏，再用最近邻缩到真实尺寸，保证像素边不糊 ──
+  function preview() {
+    var big = document.createElement("canvas");
+    big.width = size * 16;
+    big.height = size * 16;
+    var g = big.getContext("2d");
+    for (var y = 0; y < size; y++) {
+      for (var x = 0; x < size; x++) {
+        var c = cells[y * size + x];
+        if (!c) continue;
+        g.fillStyle = c;
+        g.fillRect(x * 16, y * 16, 16, 16);
+      }
+    }
+    drawNumber(g, big.width);
+
+    [[document.getElementById("pv1"), 124], [document.getElementById("pv2"), 248]].forEach(function (it) {
+      var c2 = it[0].getContext("2d");
+      c2.clearRect(0, 0, it[0].width, it[0].height);
+      c2.imageSmoothingEnabled = false;
+      c2.drawImage(big, 0, 0, it[0].width, it[0].height);
+    });
+  }
+
+  // ── 编码：一行 JSON，方便直接粘给我 ──
+  function encode() {
+    var pal = [];
+    var idx = function (c) {
+      if (!c) return "-";
+      var i = pal.indexOf(c);
+      if (i < 0) { pal.push(c); i = pal.length - 1; }
+      return i.toString(36);
+    };
+    var rows = [];
+    for (var y = 0; y < size; y++) {
+      var r = "";
+      for (var x = 0; x < size; x++) r += idx(cells[y * size + x]);
+      rows.push(r);
+    }
+    return JSON.stringify({
+      v: 1, size: size, number: numEl.value.trim(),
+      numberColor: numColEl.value, palette: pal, rows: rows
+    });
+  }
+
+  function refresh() {
+    draw(); preview();
+    outEl.value = encode();
+  }
+
+  // ── 落笔 ──
+  function cellAt(e) {
+    var r = cv.getBoundingClientRect();
+    var x = Math.floor((e.clientX - r.left) * (cv.width / r.width) / cellPx());
+    var y = Math.floor((e.clientY - r.top) * (cv.height / r.height) / cellPx());
+    if (x < 0 || y < 0 || x >= size || y >= size) return null;
+    return { x: x, y: y };
+  }
+
+  function paint(c, erase) {
+    var i = c.y * size + c.x;
+    if (erase) { if (cells[i] === "") return; cells[i] = ""; }
+    else { if (cells[i] === color) return; cells[i] = color; }
+    draw(); preview(); outEl.value = encode();
+  }
+
+  // 拖快的时候补上中间的格子，别断线
+  function paintLine(a, b, erase) {
+    var dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y);
+    var sx = a.x < b.x ? 1 : -1, sy = a.y < b.y ? 1 : -1;
+    var err = dx - dy, x = a.x, y = a.y;
+    for (;;) {
+      paint({ x: x, y: y }, erase);
+      if (x === b.x && y === b.y) break;
+      var e2 = 2 * err;
+      if (e2 > -dy) { err -= dy; x += sx; }
+      if (e2 < dx) { err += dx; y += sy; }
+    }
+  }
+
+  function flood(c) {
+    var target = cells[c.y * size + c.x];
+    if (target === color) return;
+    var stack = [c];
+    var seen = {};
+    while (stack.length) {
+      var p = stack.pop();
+      if (p.x < 0 || p.y < 0 || p.x >= size || p.y >= size) continue;
+      var k = p.y * size + p.x;
+      if (seen[k]) continue;
+      if (cells[k] !== target) continue;
+      seen[k] = 1;
+      cells[k] = color;
+      stack.push({ x: p.x + 1, y: p.y }, { x: p.x - 1, y: p.y },
+                 { x: p.x, y: p.y + 1 }, { x: p.x, y: p.y - 1 });
+    }
+    draw(); preview(); outEl.value = encode();
+  }
+
+  cv.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  cv.addEventListener("pointerdown", function (e) {
+    var c = cellAt(e);
+    if (!c) return;
+    cv.setPointerCapture(e.pointerId);
+    drawing = true;
+    lastCell = c;
+    var erase = (e.button === 2) || tool === "erase";
+    if (tool === "pick") {
+      if (cells[c.y * size + c.x]) { color = cells[c.y * size + c.x]; syncPalette(); }
+      drawing = false;
+      return;
+    }
+    resetBig();
+    if (tool === "fill") { flood(c); drawing = false; return; }
+    paint(c, erase);
+  });
+
+  cv.addEventListener("pointermove", function (e) {
+    if (!drawing) return;
+    var c = cellAt(e);
+    if (!c) return;
+    var erase = tool === "erase" || (e.buttons & 2) !== 0;
+    if (lastCell) paintLine(lastCell, c, erase); else paint(c, erase);
+    lastCell = c;
+  });
+
+  window.addEventListener("pointerup", function () { drawing = false; lastCell = null; });
+
+  // ── 工具条 ──
+  var tBtns = { brush: "tBrush", erase: "tErase", fill: "tFill", pick: "tPick" };
+  Object.keys(tBtns).forEach(function (k) {
+    document.getElementById(tBtns[k]).addEventListener("click", function () {
+      tool = k;
+      Object.keys(tBtns).forEach(function (j) {
+        document.getElementById(tBtns[j]).classList.toggle("on", j === k);
+      });
+    });
+  });
+
+  document.getElementById("undo").addEventListener("click", function () {
+    if (!history.length) return;
+    cells = history.pop();
+    refresh();
+  });
+
+  document.getElementById("clear").addEventListener("click", function () {
+    resetBig();
+    for (var i = 0; i < cells.length; i++) cells[i] = "";
+    refresh();
+  });
+
+  document.getElementById("size").addEventListener("change", function (e) {
+    var old = cells, oldN = size;
+    size = parseInt(e.target.value, 10);
+    seed();
+    // 尺寸变了就把旧图按左上角对齐贴过来（同尺寸时无缝）
+    if (oldN === size) cells = old;
+    history = [];
+    refresh();
+  });
+
+  // ── 调色板 ──
+  var palEl = document.getElementById("pal");
+  PRESETS.forEach(function (c) {
+    var d = document.createElement("div");
+    d.className = "sw" + (c === color ? " on" : "");
+    d.style.background = c;
+    d.title = c;
+    d.addEventListener("click", function () { color = c; syncPalette(); });
+    palEl.appendChild(d);
+  });
+
+  function syncPalette() {
+    Array.prototype.forEach.call(palEl.children, function (d) {
+      d.classList.toggle("on", d.title === color);
+    });
+    document.getElementById("pick").value = color;
+  }
+
+  document.getElementById("pick").addEventListener("input", function (e) {
+    color = e.target.value;
+    syncPalette();
+  });
+
+  numEl.addEventListener("input", refresh);
+  numColEl.addEventListener("input", refresh);
+  showNumEl.addEventListener("change", refresh);
+
+  // ── 导出 ──
+  function download(name, url) {
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { a.remove(); }, 200);
+  }
+
+  document.getElementById("copy").addEventListener("click", function () {
+    outEl.select();
+    outEl.setSelectionRange(0, 999999);
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(outEl.value).catch(function () {});
+      ok = true;
+    }
+    var b = this;
+    b.textContent = ok ? "已复制 ✓" : "请手动 Ctrl+C";
+    setTimeout(function () { b.textContent = "复制数据"; }, 1200);
+  });
+
+  document.getElementById("png").addEventListener("click", function () {
+    var px = size * 40;                       // 12 格 → 480×480，够当游戏贴图
+    var c = document.createElement("canvas");
+    c.width = px; c.height = px;
+    var g = c.getContext("2d");
+    for (var y = 0; y < size; y++) {
+      for (var x = 0; x < size; x++) {
+        var col = cells[y * size + x];
+        if (!col) continue;
+        g.fillStyle = col;
+        g.fillRect(x * 40, y * 40, 40, 40);
+      }
+    }
+    drawNumber(g, px);
+    download("球图标_" + size + "x" + size + "_" + (numEl.value.trim() || "无号码") + ".png", c.toDataURL("image/png"));
+  });
+
+  document.getElementById("json").addEventListener("click", function () {
+    var url = URL.createObjectURL(new Blob([encode()], { type: "application/json" }));
+    download("球图标_" + size + "x" + size + ".json", url);
+  });
+
+  seed();
+  syncPalette();
+  refresh();
+})();
+</script>
+</body>
+</html>

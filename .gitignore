@@ -1,0 +1,17 @@
+# Godot 4 编辑器缓存（每台机器自己重建，不要提交）
+.godot/
+*.translation
+
+# 导出产物（exe 走 Release，不进仓库）
+/build/
+*.exe
+*.pck
+*.zip
+
+# 系统垃圾
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# 日志
+*.log

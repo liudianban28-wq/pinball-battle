@@ -1,0 +1,2239 @@
+{
+ "frames": [
+  {
+   "filename": "shatter-death 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 1",
+   "frame": {
+    "x": 168,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 2",
+   "frame": {
+    "x": 336,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 3",
+   "frame": {
+    "x": 504,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 4",
+   "frame": {
+    "x": 672,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 5",
+   "frame": {
+    "x": 840,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 6",
+   "frame": {
+    "x": 1008,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 7",
+   "frame": {
+    "x": 1176,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 8",
+   "frame": {
+    "x": 0,
+    "y": 96,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 9",
+   "frame": {
+    "x": 168,
+    "y": 96,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 10",
+   "frame": {
+    "x": 336,
+    "y": 96,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 11",
+   "frame": {
+    "x": 504,
+    "y": 96,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 12",
+   "frame": {
+    "x": 672,
+    "y": 96,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 13",
+   "frame": {
+    "x": 840,
+    "y": 96,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 14",
+   "frame": {
+    "x": 1008,
+    "y": 96,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 15",
+   "frame": {
+    "x": 1176,
+    "y": 96,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 16",
+   "frame": {
+    "x": 0,
+    "y": 192,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 17",
+   "frame": {
+    "x": 168,
+    "y": 192,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 18",
+   "frame": {
+    "x": 336,
+    "y": 192,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 19",
+   "frame": {
+    "x": 504,
+    "y": 192,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 20",
+   "frame": {
+    "x": 672,
+    "y": 192,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 21",
+   "frame": {
+    "x": 840,
+    "y": 192,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 22",
+   "frame": {
+    "x": 1008,
+    "y": 192,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 23",
+   "frame": {
+    "x": 1176,
+    "y": 192,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 24",
+   "frame": {
+    "x": 0,
+    "y": 288,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 25",
+   "frame": {
+    "x": 168,
+    "y": 288,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 26",
+   "frame": {
+    "x": 336,
+    "y": 288,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 27",
+   "frame": {
+    "x": 504,
+    "y": 288,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 28",
+   "frame": {
+    "x": 672,
+    "y": 288,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 29",
+   "frame": {
+    "x": 840,
+    "y": 288,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 30",
+   "frame": {
+    "x": 1008,
+    "y": 288,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 31",
+   "frame": {
+    "x": 1176,
+    "y": 288,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 32",
+   "frame": {
+    "x": 0,
+    "y": 384,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 33",
+   "frame": {
+    "x": 168,
+    "y": 384,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 34",
+   "frame": {
+    "x": 336,
+    "y": 384,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 35",
+   "frame": {
+    "x": 504,
+    "y": 384,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 36",
+   "frame": {
+    "x": 672,
+    "y": 384,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 37",
+   "frame": {
+    "x": 840,
+    "y": 384,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 38",
+   "frame": {
+    "x": 1008,
+    "y": 384,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 39",
+   "frame": {
+    "x": 1176,
+    "y": 384,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 40",
+   "frame": {
+    "x": 0,
+    "y": 480,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 41",
+   "frame": {
+    "x": 168,
+    "y": 480,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 42",
+   "frame": {
+    "x": 336,
+    "y": 480,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 43",
+   "frame": {
+    "x": 504,
+    "y": 480,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 44",
+   "frame": {
+    "x": 672,
+    "y": 480,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 45",
+   "frame": {
+    "x": 840,
+    "y": 480,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 46",
+   "frame": {
+    "x": 1008,
+    "y": 480,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 47",
+   "frame": {
+    "x": 1176,
+    "y": 480,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 48",
+   "frame": {
+    "x": 0,
+    "y": 576,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 49",
+   "frame": {
+    "x": 168,
+    "y": 576,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 50",
+   "frame": {
+    "x": 336,
+    "y": 576,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 51",
+   "frame": {
+    "x": 504,
+    "y": 576,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 52",
+   "frame": {
+    "x": 672,
+    "y": 576,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 53",
+   "frame": {
+    "x": 840,
+    "y": 576,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 54",
+   "frame": {
+    "x": 1008,
+    "y": 576,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 55",
+   "frame": {
+    "x": 1176,
+    "y": 576,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 56",
+   "frame": {
+    "x": 0,
+    "y": 672,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 57",
+   "frame": {
+    "x": 168,
+    "y": 672,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 58",
+   "frame": {
+    "x": 336,
+    "y": 672,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 59",
+   "frame": {
+    "x": 504,
+    "y": 672,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 60",
+   "frame": {
+    "x": 672,
+    "y": 672,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 61",
+   "frame": {
+    "x": 840,
+    "y": 672,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 62",
+   "frame": {
+    "x": 1008,
+    "y": 672,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 63",
+   "frame": {
+    "x": 1176,
+    "y": 672,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 64",
+   "frame": {
+    "x": 0,
+    "y": 768,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 65",
+   "frame": {
+    "x": 168,
+    "y": 768,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 66",
+   "frame": {
+    "x": 336,
+    "y": 768,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 67",
+   "frame": {
+    "x": 504,
+    "y": 768,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 68",
+   "frame": {
+    "x": 672,
+    "y": 768,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 69",
+   "frame": {
+    "x": 840,
+    "y": 768,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 70",
+   "frame": {
+    "x": 1008,
+    "y": 768,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 71",
+   "frame": {
+    "x": 1176,
+    "y": 768,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 72",
+   "frame": {
+    "x": 0,
+    "y": 864,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 73",
+   "frame": {
+    "x": 168,
+    "y": 864,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 74",
+   "frame": {
+    "x": 336,
+    "y": 864,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 75",
+   "frame": {
+    "x": 504,
+    "y": 864,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 76",
+   "frame": {
+    "x": 672,
+    "y": 864,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 77",
+   "frame": {
+    "x": 840,
+    "y": 864,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 78",
+   "frame": {
+    "x": 1008,
+    "y": 864,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 79",
+   "frame": {
+    "x": 1176,
+    "y": 864,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 80",
+   "frame": {
+    "x": 0,
+    "y": 960,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 81",
+   "frame": {
+    "x": 168,
+    "y": 960,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 82",
+   "frame": {
+    "x": 336,
+    "y": 960,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 83",
+   "frame": {
+    "x": 504,
+    "y": 960,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 84",
+   "frame": {
+    "x": 672,
+    "y": 960,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 85",
+   "frame": {
+    "x": 840,
+    "y": 960,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 86",
+   "frame": {
+    "x": 1008,
+    "y": 960,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 87",
+   "frame": {
+    "x": 1176,
+    "y": 960,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 88",
+   "frame": {
+    "x": 0,
+    "y": 1056,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 89",
+   "frame": {
+    "x": 168,
+    "y": 1056,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 90",
+   "frame": {
+    "x": 336,
+    "y": 1056,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 91",
+   "frame": {
+    "x": 504,
+    "y": 1056,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 92",
+   "frame": {
+    "x": 672,
+    "y": 1056,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 93",
+   "frame": {
+    "x": 840,
+    "y": 1056,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 94",
+   "frame": {
+    "x": 1008,
+    "y": 1056,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 95",
+   "frame": {
+    "x": 1176,
+    "y": 1056,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 96",
+   "frame": {
+    "x": 0,
+    "y": 1152,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 97",
+   "frame": {
+    "x": 168,
+    "y": 1152,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 98",
+   "frame": {
+    "x": 336,
+    "y": 1152,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  },
+  {
+   "filename": "shatter-death 99",
+   "frame": {
+    "x": 504,
+    "y": 1152,
+    "w": 168,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 96
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "shatter-death.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1344,
+   "h": 1248
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "shatter-death",
+    "from": 0,
+    "to": 99,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "spawn/shatter-death",
+   "name": "Shatter death",
+   "fps": 30,
+   "loop": false,
+   "frames": 100,
+   "frameSize": [
+    168,
+    96
+   ],
+   "pivot": [
+    84,
+    84
+   ],
+   "columns": 8
+  }
+ }
+}

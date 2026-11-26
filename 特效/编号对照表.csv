@@ -1,0 +1,233 @@
+﻿编号,分类,名称,原ID,文件名,帧尺寸,帧数,类型
+001,arcane,Arcane beam,arcane/arcane-beam,001_arcane-beam.png,264x100,36,循环
+002,arcane,Arcane missiles,arcane/arcane-missiles,002_arcane-missiles.png,240x116,54,一次性
+003,arcane,Arcane orb,arcane/arcane-orb,003_arcane-orb.png,136x112,72,循环
+004,arcane,Blink in,arcane/blink-in,004_blink-in.png,136x96,43,一次性
+005,arcane,Blink out,arcane/blink-out,005_blink-out.png,136x96,49,一次性
+006,arcane,Magic circle cast,arcane/magic-circle-cast,006_magic-circle-cast.png,200x220,118,一次性
+007,arcane,Mana burst,arcane/mana-burst,007_mana-burst.png,208x150,55,一次性
+008,arcane,Portal,arcane/portal,008_portal.png,152x116,72,循环
+009,arcane,Rune circle,arcane/rune-circle,009_rune-circle.png,136x100,120,循环
+010,arcane,Spell charge,arcane/spell-charge,010_spell-charge.png,120x86,48,循环
+011,arcane,Star fall,arcane/star-fall,011_star-fall.png,232x172,76,一次性
+012,arcane,Time stop,arcane/time-stop,012_time-stop.png,196x136,109,一次性
+013,critters,Bat,critters/bat,013_bat.png,112x80,72,循环
+014,critters,Bird,critters/bird,014_bird.png,112x80,72,循环
+015,critters,Butterfly,critters/butterfly,015_butterfly.png,128x88,96,循环
+016,critters,Eyeball,critters/eyeball,016_eyeball.png,96x108,96,循环
+017,critters,Fish school,critters/fish-school,017_fish-school.png,136x80,144,循环
+018,critters,Flying skull,critters/flying-skull,018_flying-skull.png,96x132,72,循环
+019,critters,Frog,critters/frog,019_frog.png,112x88,78,循环
+020,critters,Ghost,critters/ghost,020_ghost.png,96x100,72,循环
+021,critters,Jellyfish,critters/jellyfish,021_jellyfish.png,96x120,96,循环
+022,critters,Slime,critters/slime,022_slime.png,112x88,54,循环
+023,critters,Snake,critters/snake,023_snake.png,136x56,72,循环
+024,critters,Wisp,critters/wisp,024_wisp.png,128x104,96,循环
+025,explosions,Barrel explosion,explosions/barrel-explosion,025_barrel-explosion.png,300x240,157,一次性
+026,explosions,Big explosion,explosions/big-explosion,026_big-explosion.png,360x300,217,一次性
+027,explosions,Cartoon POW,explosions/cartoon-pow,027_cartoon-pow.png,184x144,33,一次性
+028,explosions,Dirt explosion,explosions/dirt-explosion,028_dirt-explosion.png,260x240,109,一次性
+029,explosions,Firework burst,explosions/firework-burst,029_firework-burst.png,240x248,109,一次性
+030,explosions,Firework rocket,explosions/firework-rocket,030_firework-rocket.png,300x300,115,一次性
+031,explosions,Grenade,explosions/grenade,031_grenade.png,300x200,127,一次性
+032,explosions,Implosion,explosions/implosion,032_implosion.png,208x184,51,一次性
+033,explosions,Nuke,explosions/nuke,033_nuke.png,400x320,271,一次性
+034,explosions,Plasma explosion,explosions/plasma-explosion,034_plasma-explosion.png,224x200,52,一次性
+035,explosions,Explosion,explosions/small-explosion,035_small-explosion.png,300x240,163,一次性
+036,explosions,Smoke bomb,explosions/smoke-bomb,036_smoke-bomb.png,260x176,151,一次性
+037,fire,Brazier,fire/brazier,037_brazier.png,112x148,90,循环
+038,fire,Campfire,fire/campfire,038_campfire.png,128x128,90,循环
+039,fire,Candle,fire/candle,039_candle.png,56x76,120,循环
+040,fire,Fire breath,fire/fire-breath,040_fire-breath.png,160x116,45,循环
+041,fire,Fire ring,fire/fire-ring,041_fire-ring.png,224x128,118,一次性
+042,fire,Fire tornado,fire/fire-tornado,042_fire-tornado.png,120x152,60,循环
+043,fire,Fireball,fire/fireball,043_fireball.png,136x56,36,循环
+044,fire,Flame pillar,fire/flame-pillar,044_flame-pillar.png,184x256,151,一次性
+045,fire,Flamethrower,fire/flamethrower,045_flamethrower.png,184x104,48,循环
+046,fire,Meteor,fire/meteor,046_meteor.png,272x232,151,一次性
+047,fire,Spirit flame,fire/spirit-flame,047_spirit-flame.png,80x124,90,循环
+048,fire,Torch,fire/torch,048_torch.png,72x120,60,循环
+049,holy,Blessing,holy/blessing,049_blessing.png,80x128,90,循环
+050,holy,Divine shield,holy/divine-shield,050_divine-shield.png,88x84,72,循环
+051,holy,Feather burst,holy/feather-burst,051_feather-burst.png,160x160,91,一次性
+052,holy,Halo,holy/halo,052_halo.png,56x80,60,循环
+053,holy,Heal,holy/heal,053_heal.png,80x104,58,一次性
+054,holy,Healing ring,holy/heal-aoe,054_heal-aoe.png,256x136,88,一次性
+055,holy,Holy pillar,holy/holy-pillar,055_holy-pillar.png,192x232,106,一次性
+056,holy,Resurrection,holy/resurrection,056_resurrection.png,192x160,145,一次性
+057,holy,Smite,holy/smite,057_smite.png,224x176,85,一次性
+058,holy,Sunburst,holy/sunburst,058_sunburst.png,128x128,120,循环
+059,ice,Blizzard vortex,ice/blizzard-vortex,059_blizzard-vortex.png,128x116,60,循环
+060,ice,Freeze,ice/freeze,060_freeze.png,176x128,121,一次性
+061,ice,Frost breath,ice/frost-breath,061_frost-breath.png,184x104,36,循环
+062,ice,Frost nova,ice/frost-nova,062_frost-nova.png,288x192,103,一次性
+063,ice,Ice crystal,ice/ice-crystal,063_ice-crystal.png,96x100,90,循环
+064,ice,Ice lance,ice/ice-lance,064_ice-lance.png,176x64,24,循环
+065,ice,Ice shatter,ice/ice-shatter,065_ice-shatter.png,224x112,85,一次性
+066,ice,Ice spikes,ice/ice-spikes,066_ice-spikes.png,264x112,91,一次性
+067,ice,Icicle fall,ice/icicle-fall,067_icicle-fall.png,152x120,79,一次性
+068,ice,Snowflake burst,ice/snowflake-burst,068_snowflake-burst.png,140x120,97,一次性
+069,impacts,Blunt hit,impacts/blunt-hit,069_blunt-hit.png,128x88,28,一次性
+070,impacts,Bullet impact,impacts/bullet-impact,070_bullet-impact.png,152x100,43,一次性
+071,impacts,Critical hit,impacts/crit-hit,071_crit-hit.png,216x136,28,一次性
+072,impacts,Ground slam,impacts/ground-slam,072_ground-slam.png,288x208,97,一次性
+073,impacts,Heavy landing,impacts/heavy-landing,073_heavy-landing.png,176x80,49,一次性
+074,impacts,Hit flash,impacts/hit-flash,074_hit-flash.png,80x64,16,一次性
+075,impacts,Hit spark,impacts/hit-spark,075_hit-spark.png,136x80,16,一次性
+076,impacts,Impact frame,impacts/impact-frame,076_impact-frame.png,320x180,10,一次性
+077,impacts,Parry,impacts/parry,077_parry.png,200x112,31,一次性
+078,impacts,Ricochet,impacts/ricochet,078_ricochet.png,232x84,34,一次性
+079,impacts,Shield block,impacts/shield-block,079_shield-block.png,148x104,34,一次性
+080,lightning,Ball lightning,lightning/ball-lightning,080_ball-lightning.png,136x104,120,循环
+081,lightning,Chain lightning,lightning/chain-lightning,081_chain-lightning.png,248x104,55,一次性
+082,lightning,Charge up,lightning/charge-up,082_charge-up.png,272x184,82,一次性
+083,lightning,Electrified,lightning/electrified,083_electrified.png,108x92,60,循环
+084,lightning,Lightning strike,lightning/lightning-strike,084_lightning-strike.png,240x264,91,一次性
+085,lightning,Plasma ball,lightning/plasma-ball,085_plasma-ball.png,112x104,90,循环
+086,lightning,Spark arc,lightning/spark-arc,086_spark-arc.png,124x120,60,循环
+087,lightning,Storm cloud,lightning/storm-cloud,087_storm-cloud.png,168x176,90,循环
+088,lightning,Tesla coil,lightning/tesla-coil,088_tesla-coil.png,224x136,72,循环
+089,lightning,Thunderclap,lightning/thunderclap,089_thunderclap.png,288x156,58,一次性
+090,lightning,Zap hit,lightning/zap-hit,090_zap-hit.png,144x112,28,一次性
+091,melee,Claw swipe,melee/claw-swipe,091_claw-swipe.png,128x96,28,一次性
+092,melee,Dagger flurry,melee/dagger-flurry,092_dagger-flurry.png,148x104,30,一次性
+093,melee,Double slash,melee/double-slash,093_double-slash.png,164x108,25,一次性
+094,melee,Hammer smash,melee/hammer-smash,094_hammer-smash.png,208x112,61,一次性
+095,melee,Heavy cleave,melee/heavy-cleave,095_heavy-cleave.png,208x116,58,一次性
+096,melee,Scythe reap,melee/scythe-reap,096_scythe-reap.png,184x116,64,一次性
+097,melee,Spear sweep,melee/spear-sweep,097_spear-sweep.png,216x84,46,一次性
+098,melee,Spin slash,melee/spin-slash,098_spin-slash.png,208x104,25,一次性
+099,melee,Sword slash,melee/sword-slash,099_sword-slash.png,136x104,24,一次性
+100,melee,Thrust,melee/thrust,100_thrust.png,196x76,24,一次性
+101,melee,Uppercut,melee/uppercut,101_uppercut.png,132x128,27,一次性
+102,melee,Whip crack,melee/whip-crack,102_whip-crack.png,192x80,27,一次性
+103,nature,Acid splash,nature/acid-splash,103_acid-splash.png,184x116,85,一次性
+104,nature,Boulder,nature/boulder,104_boulder.png,264x120,70,一次性
+105,nature,Earth spike,nature/earth-spike,105_earth-spike.png,272x150,103,一次性
+106,nature,Healing bloom,nature/healing-bloom,106_healing-bloom.png,124x120,100,一次性
+107,nature,Leaf storm,nature/leaf-storm,107_leaf-storm.png,112x104,72,循环
+108,nature,Poison cloud,nature/poison-cloud,108_poison-cloud.png,256x100,120,循环
+109,nature,Quake,nature/quake,109_quake.png,288x104,94,一次性
+110,nature,Root snare,nature/root-snare,110_root-snare.png,128x96,82,一次性
+111,nature,Spore burst,nature/spore-burst,111_spore-burst.png,212x132,97,一次性
+112,nature,Thorns,nature/thorns,112_thorns.png,232x92,73,一次性
+113,nature,Tornado,nature/tornado,113_tornado.png,196x168,60,循环
+114,nature,Toxic puddle,nature/toxic-puddle,114_toxic-puddle.png,176x100,120,循环
+115,nature,Vine whip,nature/vine-whip,115_vine-whip.png,216x128,43,一次性
+116,pickups,Chest open,pickups/chest-open,116_chest-open.png,176x112,139,一次性
+117,pickups,Coin spin,pickups/coin-spin,117_coin-spin.png,56x56,48,循环
+118,pickups,Collect burst,pickups/collect-burst,118_collect-burst.png,112x108,42,一次性
+119,pickups,Crystal shard,pickups/crystal-shard,119_crystal-shard.png,64x76,96,循环
+120,pickups,Gem spin,pickups/gem-spin,120_gem-spin.png,64x64,72,循环
+121,pickups,Heart pickup,pickups/heart-pickup,121_heart-pickup.png,56x60,36,循环
+122,pickups,Key glint,pickups/key-glint,122_key-glint.png,72x60,60,循环
+123,pickups,Loot beam,pickups/loot-beam,123_loot-beam.png,96x176,72,循环
+124,pickups,Potion,pickups/potion,124_potion.png,56x72,72,循环
+125,pickups,Power star,pickups/power-star,125_power-star.png,88x84,48,循环
+126,pickups,XP orb,pickups/xp-orb,126_xp-orb.png,72x56,54,循环
+127,projectiles,Arrow,projectiles/arrow,127_arrow.png,112x32,18,循环
+128,projectiles,Bullet tracer,projectiles/bullet-tracer,128_bullet-tracer.png,200x40,18,循环
+129,projectiles,Cannon shot,projectiles/cannonball,129_cannonball.png,208x116,115,一次性
+130,projectiles,Energy disc,projectiles/energy-disc,130_energy-disc.png,120x52,15,循环
+131,projectiles,Signal flare,projectiles/flare,131_flare.png,152x232,151,一次性
+132,projectiles,Homing missile,projectiles/homing-missile,132_homing-missile.png,248x140,115,一次性
+133,projectiles,Laser bolt,projectiles/laser-bolt,133_laser-bolt.png,128x32,15,循环
+134,projectiles,Magic missile,projectiles/magic-missile,134_magic-missile.png,208x112,58,一次性
+135,projectiles,Pistol shot,projectiles/muzzle-pistol,135_muzzle-pistol.png,96x72,55,一次性
+136,projectiles,Shotgun blast,projectiles/muzzle-shotgun,136_muzzle-shotgun.png,160x88,97,一次性
+137,projectiles,SMG burst,projectiles/muzzle-smg,137_muzzle-smg.png,112x72,30,循环
+138,projectiles,Plasma shot,projectiles/plasma-shot,138_plasma-shot.png,144x60,24,循环
+139,projectiles,Rocket,projectiles/rocket,139_rocket.png,288x76,36,循环
+140,scifi,EMP blast,scifi/emp-blast,140_emp-blast.png,152x116,97,一次性
+141,scifi,Energy core,scifi/energy-core,141_energy-core.png,112x100,72,循环
+142,scifi,Force field,scifi/force-field,142_force-field.png,184x104,72,循环
+143,scifi,Glitch,scifi/glitch,143_glitch.png,88x64,72,循环
+144,scifi,Hologram,scifi/hologram,144_hologram.png,112x104,120,循环
+145,scifi,Jetpack,scifi/jetpack,145_jetpack.png,96x116,60,循环
+146,scifi,Laser grid,scifi/laser-grid,146_laser-grid.png,128x84,90,循环
+147,scifi,Scanner,scifi/scanner,147_scanner.png,112x78,96,循环
+148,scifi,Teleporter pad,scifi/teleporter-pad,148_teleporter-pad.png,96x104,72,循环
+149,scifi,Tractor beam,scifi/tractor-beam,149_tractor-beam.png,120x132,90,循环
+150,scifi,Warp in,scifi/warp-in,150_warp-in.png,192x168,91,一次性
+151,scifi,Warp out,scifi/warp-out,151_warp-out.png,128x168,79,一次性
+152,shadow,Black hole,shadow/black-hole,152_black-hole.png,184x132,120,循环
+153,shadow,Curse,shadow/curse,153_curse.png,112x124,103,一次性
+154,shadow,Dark explosion,shadow/dark-explosion,154_dark-explosion.png,280x248,115,一次性
+155,shadow,Eclipse,shadow/eclipse,155_eclipse.png,160x144,120,循环
+156,shadow,Grasping hands,shadow/grasping-hands,156_grasping-hands.png,200x116,94,一次性
+157,shadow,Hex sigil,shadow/hex-sigil,157_hex-sigil.png,168x128,127,一次性
+158,shadow,Life steal,shadow/life-steal,158_life-steal.png,184x100,67,一次性
+159,shadow,Necro skulls,shadow/necro-skulls,159_necro-skulls.png,136x116,90,循环
+160,shadow,Shadow flames,shadow/shadow-flames,160_shadow-flames.png,104x112,72,循环
+161,shadow,Shadow tendrils,shadow/shadow-tendrils,161_shadow-tendrils.png,208x130,97,一次性
+162,shadow,Soul drain,shadow/soul-drain,162_soul-drain.png,208x120,96,循环
+163,shadow,Void orb,shadow/void-orb,163_void-orb.png,168x160,96,循环
+164,spawn,Coin drop,spawn/coin-drop,164_coin-drop.png,160x88,91,一次性
+165,spawn,Disintegrate,spawn/disintegrate,165_disintegrate.png,176x100,103,一次性
+166,spawn,Dissolve burn,spawn/dissolve-burn,166_dissolve-burn.png,96x112,109,一次性
+167,spawn,Egg hatch,spawn/egg-hatch,167_egg-hatch.png,120x96,94,一次性
+168,spawn,Poof,spawn/poof,168_poof.png,112x92,49,一次性
+169,spawn,Respawn beam,spawn/respawn-beam,169_respawn-beam.png,128x150,76,一次性
+170,spawn,Shatter death,spawn/shatter-death,170_shatter-death.png,168x96,100,一次性
+171,spawn,Soul rise,spawn/soul-rise,171_soul-rise.png,96x140,97,一次性
+172,spawn,Spawn portal,spawn/spawn-portal,172_spawn-portal.png,208x150,115,一次性
+173,spawn,Summon rise,spawn/summon-rise,173_summon-rise.png,176x116,139,一次性
+174,status,Bleeding,status/bleeding,174_bleeding.png,60x56,72,循环
+175,status,Burning,status/burning,175_burning.png,72x80,36,循环
+176,status,Charmed,status/charmed,176_charmed.png,60x76,72,循环
+177,status,Confused,status/confused,177_confused.png,60x78,72,循环
+178,status,Cursed,status/cursed,178_cursed.png,64x84,72,循环
+179,status,Frozen,status/frozen,179_frozen.png,72x64,60,循环
+180,status,Haste,status/haste,180_haste.png,100x56,36,循环
+181,status,Petrified,status/petrified,181_petrified.png,120x74,115,一次性
+182,status,Poisoned,status/poisoned,182_poisoned.png,72x64,48,循环
+183,status,Rage,status/rage,183_rage.png,80x80,36,循环
+184,status,Sleep,status/sleep,184_sleep.png,60x82,72,循环
+185,status,Slowed,status/slowed,185_slowed.png,64x76,72,循环
+186,status,Stunned,status/stunned,186_stunned.png,60x64,60,循环
+187,transitions,Blinds,transitions/blinds,187_blinds.png,320x180,61,一次性
+188,transitions,Burn away,transitions/burn-away,188_burn-away.png,320x180,91,一次性
+189,transitions,CRT off,transitions/crt-off,189_crt-off.png,320x180,61,一次性
+190,transitions,Diamond wipe,transitions/diamond-wipe,190_diamond-wipe.png,320x180,61,一次性
+191,transitions,Glitch wipe,transitions/glitch-wipe,191_glitch-wipe.png,320x180,55,一次性
+192,transitions,Iris,transitions/iris,192_iris.png,320x180,67,一次性
+193,transitions,Pixel dissolve,transitions/pixel-dissolve,193_pixel-dissolve.png,320x180,67,一次性
+194,transitions,Shatter wipe,transitions/shatter-wipe,194_shatter-wipe.png,320x180,85,一次性
+195,transitions,Slash wipe,transitions/slash-wipe,195_slash-wipe.png,320x180,52,一次性
+196,transitions,Star iris,transitions/star-iris,196_star-iris.png,320x180,67,一次性
+197,ui,Achievement,ui/achievement,197_achievement.png,220x72,73,一次性
+198,ui,Coin collect,ui/coin-collect,198_coin-collect.png,176x116,75,一次性
+199,ui,Combo counter,ui/combo-counter,199_combo-counter.png,208x100,45,一次性
+200,ui,Confetti,ui/confetti,200_confetti.png,200x140,103,一次性
+201,ui,Countdown,ui/countdown,201_countdown.png,152x136,94,一次性
+202,ui,Crit number,ui/crit-number,202_crit-number.png,152x120,46,一次性
+203,ui,Damage number,ui/damage-number,203_damage-number.png,76x68,33,一次性
+204,ui,Exclamation,ui/exclamation,204_exclamation.png,84x104,43,一次性
+205,ui,Health bar hit,ui/health-bar-hit,205_health-bar-hit.png,160x64,61,一次性
+206,ui,Heart lost,ui/heart-lost,206_heart-lost.png,96x88,46,一次性
+207,ui,Level up,ui/level-up,207_level-up.png,176x138,97,一次性
+208,ui,Quest complete,ui/quest-complete,208_quest-complete.png,204x92,79,一次性
+209,water,Bubbles,water/bubbles,209_bubbles.png,104x112,120,循环
+210,water,Drip,water/drip,210_drip.png,72x88,48,循环
+211,water,Fountain,water/fountain,211_fountain.png,120x104,60,循环
+212,water,Geyser,water/geyser,212_geyser.png,184x168,151,一次性
+213,water,Rain splash,water/rain-splash,213_rain-splash.png,176x80,72,循环
+214,water,Ripples,water/ripples,214_ripples.png,136x52,60,循环
+215,water,Splash,water/splash,215_splash.png,176x100,76,一次性
+216,water,Water jet,water/water-jet,216_water-jet.png,188x80,30,循环
+217,water,Water orb,water/water-orb,217_water-orb.png,100x108,90,循环
+218,water,Waterfall,water/waterfall,218_waterfall.png,144x136,60,循环
+219,water,Wave crash,water/wave-crash,219_wave-crash.png,224x104,97,一次性
+220,water,Whirlpool,water/whirlpool,220_whirlpool.png,128x84,90,循环
+221,weather,Aurora,weather/aurora,221_aurora.png,320x180,360,循环
+222,weather,Blizzard,weather/blizzard,222_blizzard.png,320x180,240,循环
+223,weather,Cherry blossoms,weather/cherry-blossoms,223_cherry-blossoms.png,320x180,300,循环
+224,weather,Clouds,weather/clouds,224_clouds.png,320x180,360,循环
+225,weather,Falling leaves,weather/falling-leaves,225_falling-leaves.png,320x180,300,循环
+226,weather,Fireflies,weather/fireflies,226_fireflies.png,320x180,360,循环
+227,weather,Fog,weather/fog,227_fog.png,320x180,360,循环
+228,weather,God rays,weather/god-rays,228_god-rays.png,320x180,300,循环
+229,weather,Rain,weather/rain,229_rain.png,320x180,240,循环
+230,weather,Shooting stars,weather/shooting-stars,230_shooting-stars.png,320x180,300,循环
+231,weather,Snow,weather/snow,231_snow.png,320x180,360,循环
+232,weather,Storm,weather/storm,232_storm.png,320x180,300,循环

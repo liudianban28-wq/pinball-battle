@@ -1,0 +1,699 @@
+{
+ "frames": [
+  {
+   "filename": "dagger-flurry 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 1",
+   "frame": {
+    "x": 148,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 2",
+   "frame": {
+    "x": 296,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 3",
+   "frame": {
+    "x": 444,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 4",
+   "frame": {
+    "x": 592,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 5",
+   "frame": {
+    "x": 0,
+    "y": 104,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 6",
+   "frame": {
+    "x": 148,
+    "y": 104,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 7",
+   "frame": {
+    "x": 296,
+    "y": 104,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 8",
+   "frame": {
+    "x": 444,
+    "y": 104,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 9",
+   "frame": {
+    "x": 592,
+    "y": 104,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 10",
+   "frame": {
+    "x": 0,
+    "y": 208,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 11",
+   "frame": {
+    "x": 148,
+    "y": 208,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 12",
+   "frame": {
+    "x": 296,
+    "y": 208,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 13",
+   "frame": {
+    "x": 444,
+    "y": 208,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 14",
+   "frame": {
+    "x": 592,
+    "y": 208,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 15",
+   "frame": {
+    "x": 0,
+    "y": 312,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 16",
+   "frame": {
+    "x": 148,
+    "y": 312,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 17",
+   "frame": {
+    "x": 296,
+    "y": 312,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 18",
+   "frame": {
+    "x": 444,
+    "y": 312,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 19",
+   "frame": {
+    "x": 592,
+    "y": 312,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 20",
+   "frame": {
+    "x": 0,
+    "y": 416,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 21",
+   "frame": {
+    "x": 148,
+    "y": 416,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 22",
+   "frame": {
+    "x": 296,
+    "y": 416,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 23",
+   "frame": {
+    "x": 444,
+    "y": 416,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 24",
+   "frame": {
+    "x": 592,
+    "y": 416,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 25",
+   "frame": {
+    "x": 0,
+    "y": 520,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 26",
+   "frame": {
+    "x": 148,
+    "y": 520,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 27",
+   "frame": {
+    "x": 296,
+    "y": 520,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 28",
+   "frame": {
+    "x": 444,
+    "y": 520,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  },
+  {
+   "filename": "dagger-flurry 29",
+   "frame": {
+    "x": 592,
+    "y": 520,
+    "w": 148,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 104
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "dagger-flurry.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 740,
+   "h": 624
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "dagger-flurry",
+    "from": 0,
+    "to": 29,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "melee/dagger-flurry",
+   "name": "Dagger flurry",
+   "fps": 30,
+   "loop": false,
+   "frames": 30,
+   "frameSize": [
+    148,
+    104
+   ],
+   "pivot": [
+    36,
+    86
+   ],
+   "columns": 5
+  }
+ }
+}

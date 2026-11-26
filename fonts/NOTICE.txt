@@ -1,0 +1,19 @@
+Noto Sans SC Regular
+====================
+
+用途：网页版（Web 导出）的中文界面字体。
+桌面版仍然用系统字体（微软雅黑），不加载这个文件。
+
+版权：© 2014-2020 Adobe (http://www.adobe.com/).
+字族：Noto Sans SC
+
+许可：SIL Open Font License, Version 1.1
+      This Font Software is licensed under the SIL Open Font License, Version 1.1.
+      This Font Software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+      CONDITIONS OF ANY KIND, either express or implied.
+      许可全文见：https://openfontlicense.org/  或  http://scripts.sil.org/OFL
+
+OFL 允许把字体随软件/网页一起分发（包括嵌入网页），只要求：
+  · 保留本版权与许可声明
+  · 不单独售卖字体本身
+  · 修改后的字体不得继续使用 "Noto" 作为保留字体名
