@@ -1,12 +1,13 @@
 extends RefCounted
 
-# ⚠ 本文件由 数值存档/roster.json 自动生成，不要手改。
+# ⚠ 本文件由作者存档 roster.json 自动生成，不要手改。
 #   改了会在下次重新生成时被覆盖——要调数值请在游戏里调完再导出。
 #
 #   用途：首次运行时（用户目录还没有 roster.json）把作者调好的这一套
 #   灌进默认阵容，让别人开箱就是作者的手感，而不是代码里写死的初始值。
+#   数据源：作者 2026-11-26 20:19 的存档快照（4 颗在练 + 24 套模板全量）。
 
-const TIME_LIMIT := 120.0
+const TIME_LIMIT := 0.0
 const ARENA_SIDE := 820.0
 const ARENA_CUSTOM := false
 
@@ -40,7 +41,7 @@ const TEMPLATES := {
 		"infinite_mass": false,
 		"invulnerable": false,
 		"mass": 70.0,
-		"missile_count": 5.0,
+		"missile_count": 5,
 		"missile_curve": 26.0,
 		"missile_size": 3.0,
 		"pulse_damage": 0.5,
@@ -169,7 +170,7 @@ const TEMPLATES := {
 		"bolt_px": 140.0,
 		"bolt_radius": 25.0,
 		"bolt_speed": 700.0,
-		"bounce_max": 30.0,
+		"bounce_max": 30,
 		"bounce_on": true,
 		"child_ignore": 0.16,
 		"color": "#159c8a",
@@ -187,7 +188,7 @@ const TEMPLATES := {
 		"split_angle": 17.0,
 		"split_px": 200.0,
 		"split_speed_k": 1.0,
-		"split_times": 3.0,
+		"split_times": 3,
 		"trail_on": true,
 		"travel_speed": 500.0,
 	},
@@ -311,7 +312,7 @@ const TEMPLATES := {
 		"dual": true,
 		"fire_interval": 0.2,
 		"fire_range": 2000.0,
-		"frag_count": 14.0,
+		"frag_count": 14,
 		"frag_damage": 0.5,
 		"fx_on": true,
 		"fx_scale": 1.0,
@@ -321,7 +322,7 @@ const TEMPLATES := {
 		"hp": 85.0,
 		"infinite_mass": false,
 		"invulnerable": false,
-		"mag_size": 7.0,
+		"mag_size": 7,
 		"mass": 40.0,
 		"radius": 44.0,
 		"recoil_kick": 1.0,
@@ -348,7 +349,7 @@ const TEMPLATES := {
 		"invulnerable": false,
 		"mass": 45.0,
 		"punch_combo_gap": 0.0,
-		"punch_count": 6.0,
+		"punch_count": 6,
 		"punch_damage": 0.6,
 		"punch_gap": 0.15,
 		"punch_range": 230.0,
@@ -422,7 +423,7 @@ const TEMPLATES := {
 		"infinite_mass": false,
 		"invulnerable": false,
 		"mass": 80.0,
-		"note_count": 10.0,
+		"note_count": 10,
 		"radius": 62.0,
 		"stun_time": 1.8,
 		"travel_speed": 450.0,
@@ -512,8 +513,8 @@ const TEMPLATES := {
 		"infinite_mass": false,
 		"invulnerable": false,
 		"mass": 70.0,
-		"max_burst": 9.0,
-		"pellet_count": 6.0,
+		"max_burst": 9,
+		"pellet_count": 6,
 		"pellet_damage": 0.6,
 		"pellet_radius": 8.0,
 		"pellet_range_mult": 6.0,
@@ -601,7 +602,7 @@ const TEMPLATES := {
 		"sky_blade_glow": 1.0,
 		"sky_charge": 0.45,
 		"sky_damage": 5.0,
-		"sky_every": 1.0,
+		"sky_every": 1,
 		"sky_range": 250.0,
 		"sky_root_time": 0.5,
 		"swing_damage": 3.0,
@@ -709,7 +710,7 @@ const TEMPLATES := {
 		"color": "#d8ab33",
 		"contact_damage": 1.0,
 		"display_name": "海皇",
-		"hp": 95.0,
+		"hp": 100.0,
 		"infinite_mass": false,
 		"invulnerable": false,
 		"mass": 55.0,

@@ -996,8 +996,8 @@ func _apply_author_defaults() -> void:
 	# 模板库也铺上：之后在球库里加新球，照抄的是这套数值而不是代码默认值
 	templates = AUTHOR_DEFAULTS.TEMPLATES.duplicate(true)
 
-	if AUTHOR_DEFAULTS.TIME_LIMIT > 0.0:
-		time_limit = AUTHOR_DEFAULTS.TIME_LIMIT
+	# 作者当前设置是「不限时」= 0，也照原样带上（0 是合法值，不能当"没设置"跳过）
+	time_limit = AUTHOR_DEFAULTS.TIME_LIMIT
 	arena_side = clampf(AUTHOR_DEFAULTS.ARENA_SIDE, ARENA_MIN, ARENA_MAX)
 	arena_custom = AUTHOR_DEFAULTS.ARENA_CUSTOM
 	ARENA = Rect2(Vector2.ZERO, Vector2(arena_side, arena_side))

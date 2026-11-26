@@ -6,54 +6,21 @@
 	"balls": [
 		{
 			"params": {
-				"back_damage": 3.0,
-				"back_speed": 2000.0,
-				"color": "#d8ab33",
-				"contact_damage": 1.0,
-				"display_name": "海皇",
-				"hp": 95.0,
-				"infinite_mass": false,
+				"color": "#c7ccd3",
+				"contact_damage": 3.0,
+				"display_name": "钢卷",
+				"dr_max": 0.45,
+				"grow_time": 18.0,
+				"hp": 100.0,
+				"infinite_mass": true,
 				"invulnerable": false,
-				"mass": 55.0,
-				"pin_drain_dmg": 0.4,
-				"pin_drain_times": 2.0,
-				"pin_hp": 20.0,
-				"pin_leech": 1.0,
-				"pin_pierce": 60.0,
-				"pin_time": 8.0,
-				"radius": 40.0,
-				"reach_extra": 14.0,
-				"size_idle": 1.0,
-				"size_spin": 1.4,
-				"spin_cd": 3.0,
-				"spin_damage": 3.0,
-				"spin_range": 350.0,
-				"spin_time": 0.9,
-				"spin_turns": 3,
-				"start_throw_cd": 3.0,
+				"mass": 5000.0,
+				"radius": 100.0,
+				"radius_gain": 0.5,
 				"team": 0,
-				"throw_speed": 2200.0,
-				"thrust_cd": 6.0,
-				"thrust_damage": 5.0,
-				"thrust_heal": 4.0,
-				"thrust_out": 0.13,
-				"thrust_range": 1400.0,
-				"travel_speed": 520.0,
-				"tri_grip": 0.3,
-				"tri_scale": 0.8,
-				"tri_slim": 2.0,
-				"tri_span": 350.0,
-				"ult_boost": 1.7,
-				"ult_cost": 25.0,
-				"ult_heal_mul": 1.5,
-				"ult_need": 15.0,
-				"ult_pin_delay": 0.23,
-				"ult_speed_mul": 2.0,
-				"ult_spin_cost": 8.0,
-				"ult_spin_heal": 2.0,
-				"ult_time": 15.0
+				"travel_speed": 400.0
 			},
-			"type": "res://balls/trident.gd"
+			"type": "res://balls/steel_coil.gd"
 		},
 		{
 			"params": {
@@ -118,255 +85,132 @@
 				"wave_spacing": 100.0
 			},
 			"type": "res://balls/talulah.gd"
+		},
+		{
+			"params": {
+				"beam_aim_jitter": 2.5,
+				"beam_cd": 4.0,
+				"beam_count": 3.0,
+				"beam_damage": 2.5,
+				"beam_edge_soft": 0.72,
+				"beam_flow": 7.0,
+				"beam_flow_freq": 7.0,
+				"beam_hue_turn": 0.2,
+				"beam_intensity": 1.0,
+				"beam_lead": 1.0,
+				"beam_life": 1.0,
+				"beam_root_width": 1.55,
+				"beam_spread": 50.0,
+				"beam_taper": 0.52,
+				"beam_travel_time": 0.5,
+				"beam_width": 12.0,
+				"blade_damage": 2.5,
+				"blade_edge_soft": 0.55,
+				"blade_grow_time": 1.5,
+				"blade_len_radii": 12.3,
+				"blade_rays": 6.0,
+				"blade_root_width": 4.0,
+				"blade_set_delay": 1.0,
+				"blade_sets": 3.0,
+				"blade_spin_time": 3.0,
+				"blade_width": 0.0032,
+				"color": "#f1f7d1",
+				"contact_damage": 0.1,
+				"display_name": "光之女皇球",
+				"energy_per_hit": 6.0,
+				"golden": 0.0,
+				"hp": 85.0,
+				"infinite_mass": false,
+				"invulnerable": false,
+				"mass": 40.0,
+				"multi_bonus": 0.6,
+				"radius": 40.0,
+				"rainbow_cd": 8.0,
+				"rainbow_damage": 2.0,
+				"rainbow_duration": 2.0,
+				"rainbow_fade": 0.45,
+				"rainbow_glow": 0.1,
+				"rainbow_hit_radius": 10.0,
+				"rainbow_hue": 1.0,
+				"rainbow_quality": 1.0,
+				"rainbow_radius_radii": 12.3,
+				"rainbow_spiral_p": 1.7,
+				"rainbow_spread": 0.5,
+				"rainbow_stagger": 0.0,
+				"rainbow_star_size": 0.01,
+				"rainbow_stars": 15.0,
+				"rainbow_trail": 0.32,
+				"rainbow_width": 0.0055,
+				"team": 0,
+				"tick_interval": 0.4,
+				"travel_speed": 510.0,
+				"ult_cd": 5.0,
+				"ult_dmg_cap": 10.0,
+				"ult_lowhp": 10.0,
+				"ult_lowhp_dmg": 2.0,
+				"ult_lowhp_floor": 0.1,
+				"ult_lowhp_glow": 1.35,
+				"ult_lowhp_rate": 2.0,
+				"ult_lowhp_shake": 20.0,
+				"ult_need": 100.0,
+				"ult_shake": 14.0,
+				"ult_speed": 100.0
+			},
+			"type": "res://balls/queen_of_light.gd"
+		},
+		{
+			"params": {
+				"back_damage": 3.0,
+				"back_speed": 2000.0,
+				"color": "#d8ab33",
+				"contact_damage": 1.0,
+				"display_name": "海皇",
+				"hp": 100.0,
+				"infinite_mass": false,
+				"invulnerable": false,
+				"mass": 55.0,
+				"pin_drain_dmg": 0.4,
+				"pin_drain_times": 2.0,
+				"pin_hp": 20.0,
+				"pin_leech": 1.0,
+				"pin_pierce": 60.0,
+				"pin_time": 8.0,
+				"radius": 40.0,
+				"reach_extra": 14.0,
+				"size_idle": 1.0,
+				"size_spin": 1.4,
+				"spin_cd": 3.0,
+				"spin_damage": 3.0,
+				"spin_range": 350.0,
+				"spin_time": 0.9,
+				"spin_turns": 3,
+				"start_throw_cd": 3.0,
+				"team": 0,
+				"throw_speed": 2200.0,
+				"thrust_cd": 6.0,
+				"thrust_damage": 5.0,
+				"thrust_heal": 4.0,
+				"thrust_out": 0.13,
+				"thrust_range": 1400.0,
+				"travel_speed": 520.0,
+				"tri_grip": 0.3,
+				"tri_scale": 0.8,
+				"tri_slim": 2.0,
+				"tri_span": 350.0,
+				"ult_boost": 1.7,
+				"ult_cost": 25.0,
+				"ult_heal_mul": 1.5,
+				"ult_need": 15.0,
+				"ult_pin_delay": 0.23,
+				"ult_speed_mul": 2.0,
+				"ult_spin_cost": 8.0,
+				"ult_spin_heal": 2.0,
+				"ult_time": 15.0
+			},
+			"type": "res://balls/trident.gd"
 		}
 	],
 	"matches": [
-		{
-			"dur": 22.1,
-			"seed": 2641679308.0,
-			"time": "2026-11-25 21:16:37",
-			"winner": "海皇"
-		},
-		{
-			"dur": 28.6,
-			"seed": 2494932076.0,
-			"time": "2026-11-25 21:17:17",
-			"winner": "海皇"
-		},
-		{
-			"dur": 19.4,
-			"seed": 2596097106.0,
-			"time": "2026-11-25 21:19:15",
-			"winner": "海皇"
-		},
-		{
-			"dur": 37.1,
-			"seed": 2844196380.0,
-			"time": "2026-11-25 21:20:30",
-			"winner": "海皇"
-		},
-		{
-			"dur": 9.4,
-			"seed": 3610365139.0,
-			"time": "2026-11-25 21:20:46",
-			"winner": "海皇"
-		},
-		{
-			"dur": 11.2,
-			"seed": 3813591439.0,
-			"time": "2026-11-25 21:21:00",
-			"winner": "海皇"
-		},
-		{
-			"dur": 19.8,
-			"seed": 1825714298.0,
-			"time": "2026-11-25 21:21:24",
-			"winner": "海皇"
-		},
-		{
-			"dur": 29.2,
-			"seed": 959650950.0,
-			"time": "2026-11-25 21:21:57",
-			"winner": "海皇"
-		},
-		{
-			"dur": 15.2,
-			"seed": 1720256819.0,
-			"time": "2026-11-25 21:45:05",
-			"winner": "海皇"
-		},
-		{
-			"dur": 22.5,
-			"seed": 570937703.0,
-			"time": "2026-11-25 21:45:30",
-			"winner": "海皇"
-		},
-		{
-			"dur": 30.0,
-			"seed": 1145550481.0,
-			"time": "2026-11-25 22:07:50",
-			"winner": "海皇"
-		},
-		{
-			"dur": 16.6,
-			"seed": 1789593862.0,
-			"time": "2026-11-25 22:15:32",
-			"winner": "海皇"
-		},
-		{
-			"dur": 41.8,
-			"seed": 1152124153.0,
-			"time": "2026-11-25 22:38:16",
-			"winner": "海皇"
-		},
-		{
-			"dur": 70.5,
-			"seed": 3065997936.0,
-			"time": "2026-11-25 22:45:26",
-			"winner": "海皇"
-		},
-		{
-			"dur": 51.0,
-			"seed": 792443670.0,
-			"time": "2026-11-25 22:52:53",
-			"winner": "初雪球"
-		},
-		{
-			"dur": 36.5,
-			"seed": 4263444532.0,
-			"time": "2026-11-25 22:53:58",
-			"winner": "海皇"
-		},
-		{
-			"dur": 35.0,
-			"seed": 2112260469.0,
-			"time": "2026-11-25 22:54:35",
-			"winner": "海皇"
-		},
-		{
-			"dur": 38.8,
-			"seed": 822514921.0,
-			"time": "2026-11-25 23:05:11",
-			"winner": "海皇"
-		},
-		{
-			"dur": 15.2,
-			"seed": 269829724.0,
-			"time": "2026-11-25 23:05:37",
-			"winner": "海皇"
-		},
-		{
-			"dur": 21.9,
-			"seed": 3635938540.0,
-			"time": "2026-11-25 23:06:01",
-			"winner": "海皇"
-		},
-		{
-			"dur": 18.8,
-			"seed": 2384056760.0,
-			"time": "2026-11-25 23:06:43",
-			"winner": "海皇"
-		},
-		{
-			"dur": 22.2,
-			"seed": 1551543615.0,
-			"time": "2026-11-25 23:07:13",
-			"winner": "海皇"
-		},
-		{
-			"dur": 17.0,
-			"seed": 1022457887.0,
-			"time": "2026-11-25 23:22:51",
-			"winner": "海皇"
-		},
-		{
-			"dur": 15.5,
-			"seed": 549293175.0,
-			"time": "2026-11-26 10:05:01",
-			"winner": "海皇"
-		},
-		{
-			"dur": 37.0,
-			"seed": 2473749653.0,
-			"time": "2026-11-26 13:54:51",
-			"winner": "海皇"
-		},
-		{
-			"dur": 48.3,
-			"seed": 2441155935.0,
-			"time": "2026-11-26 14:01:34",
-			"winner": "海皇"
-		},
-		{
-			"dur": 41.3,
-			"seed": 1770019770.0,
-			"time": "2026-11-26 14:03:36",
-			"winner": "海皇"
-		},
-		{
-			"dur": 37.8,
-			"seed": 2612783491.0,
-			"time": "2026-11-26 14:04:24",
-			"winner": "海皇"
-		},
-		{
-			"dur": 34.1,
-			"seed": 452513402.0,
-			"time": "2026-11-26 14:05:04",
-			"winner": "海皇"
-		},
-		{
-			"dur": 38.4,
-			"seed": 3328930556.0,
-			"time": "2026-11-26 14:06:45",
-			"winner": "海皇"
-		},
-		{
-			"dur": 36.9,
-			"seed": 413657842.0,
-			"time": "2026-11-26 14:09:26",
-			"winner": "海皇"
-		},
-		{
-			"dur": 33.2,
-			"seed": 3033518667.0,
-			"time": "2026-11-26 14:23:11",
-			"winner": "海皇"
-		},
-		{
-			"dur": 27.7,
-			"seed": 2867583213.0,
-			"time": "2026-11-26 14:24:37",
-			"winner": "海皇"
-		},
-		{
-			"dur": 33.3,
-			"seed": 2239188886.0,
-			"time": "2026-11-26 14:27:02",
-			"winner": "海皇"
-		},
-		{
-			"dur": 40.0,
-			"seed": 117136908.0,
-			"time": "2026-11-26 14:27:49",
-			"winner": "光之女皇球"
-		},
-		{
-			"dur": 38.9,
-			"seed": 3892787974.0,
-			"time": "2026-11-26 14:29:24",
-			"winner": "光之女皇球"
-		},
-		{
-			"dur": 50.0,
-			"seed": 3262793543.0,
-			"time": "2026-11-26 14:37:08",
-			"winner": "光之女皇球"
-		},
-		{
-			"dur": 40.0,
-			"seed": 3570010873.0,
-			"time": "2026-11-26 17:53:16",
-			"winner": "精灵"
-		},
-		{
-			"dur": 40.8,
-			"seed": 1450103074.0,
-			"time": "2026-11-26 17:54:42",
-			"winner": "钢卷"
-		},
-		{
-			"dur": 41.3,
-			"seed": 1845905289.0,
-			"time": "2026-11-26 18:15:49",
-			"winner": "光之女皇球"
-		},
-		{
-			"dur": 44.8,
-			"seed": 1470990651.0,
-			"time": "2026-11-26 18:16:38",
-			"winner": "光之女皇球"
-		},
 		{
 			"dur": 47.0,
 			"seed": 2423626999.0,
@@ -420,6 +264,252 @@
 			"seed": 3599055622.0,
 			"time": "2026-11-26 18:23:21",
 			"winner": "海皇"
+		},
+		{
+			"dur": 29.9,
+			"seed": 80680318.0,
+			"time": "2026-11-26 18:25:34",
+			"winner": "塔露拉球"
+		},
+		{
+			"dur": 30.1,
+			"seed": 3745409029.0,
+			"time": "2026-11-26 18:26:25",
+			"winner": "塔露拉球"
+		},
+		{
+			"dur": 37.7,
+			"seed": 3534748219.0,
+			"time": "2026-11-26 18:27:06",
+			"winner": "海皇"
+		},
+		{
+			"dur": 40.4,
+			"seed": 1209894103.0,
+			"time": "2026-11-26 18:28:49",
+			"winner": "海皇"
+		},
+		{
+			"dur": 34.1,
+			"seed": 1546418351.0,
+			"time": "2026-11-26 18:29:30",
+			"winner": "海皇"
+		},
+		{
+			"dur": 69.0,
+			"seed": 2145600262.0,
+			"time": "2026-11-26 18:30:46",
+			"winner": "海皇"
+		},
+		{
+			"dur": 35.7,
+			"seed": 4261332497.0,
+			"time": "2026-11-26 18:31:33",
+			"winner": "蓝队"
+		},
+		{
+			"dur": 13.2,
+			"seed": 2037766764.0,
+			"time": "2026-11-26 18:31:53",
+			"winner": "蓝队"
+		},
+		{
+			"dur": 81.8,
+			"seed": 216361022.0,
+			"time": "2026-11-26 18:33:20",
+			"winner": "蓝队"
+		},
+		{
+			"dur": 25.6,
+			"seed": 2941489686.0,
+			"time": "2026-11-26 18:34:00",
+			"winner": "蓝队"
+		},
+		{
+			"dur": 29.9,
+			"seed": 2261031635.0,
+			"time": "2026-11-26 18:34:35",
+			"winner": "蓝队"
+		},
+		{
+			"dur": 19.3,
+			"seed": 2216628194.0,
+			"time": "2026-11-26 18:34:59",
+			"winner": "蓝队"
+		},
+		{
+			"dur": 9.6,
+			"seed": 1384582948.0,
+			"time": "2026-11-26 18:35:10",
+			"winner": "蓝队"
+		},
+		{
+			"dur": 25.1,
+			"seed": 1243387154.0,
+			"time": "2026-11-26 18:35:39",
+			"winner": "蓝队"
+		},
+		{
+			"dur": 25.6,
+			"seed": 686133157.0,
+			"time": "2026-11-26 19:15:01",
+			"winner": "蓝队"
+		},
+		{
+			"dur": 27.5,
+			"seed": 449430120,
+			"time": "2026-11-26 19:15:36",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 65.8,
+			"seed": 135688705,
+			"time": "2026-11-26 19:16:47",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 32.4,
+			"seed": 960049773,
+			"time": "2026-11-26 19:17:24",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 47.0,
+			"seed": 4165054848,
+			"time": "2026-11-26 19:18:16",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 36.8,
+			"seed": 1357861448,
+			"time": "2026-11-26 19:18:59",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 22.3,
+			"seed": 1835330375,
+			"time": "2026-11-26 19:19:27",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 84.0,
+			"seed": 3145344386,
+			"time": "2026-11-26 19:20:56",
+			"winner": "初雪球"
+		},
+		{
+			"dur": 45.7,
+			"seed": 260765334,
+			"time": "2026-11-26 19:21:45",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 30.6,
+			"seed": 2326950124,
+			"time": "2026-11-26 19:22:20",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 41.6,
+			"seed": 4194333726,
+			"time": "2026-11-26 19:23:06",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 45.9,
+			"seed": 134909967,
+			"time": "2026-11-26 19:23:58",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 58.1,
+			"seed": 1678265544,
+			"time": "2026-11-26 19:26:01",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 27.2,
+			"seed": 493554989,
+			"time": "2026-11-26 19:27:34",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 64.3,
+			"seed": 3846961236,
+			"time": "2026-11-26 19:28:42",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 36.9,
+			"seed": 1274377672,
+			"time": "2026-11-26 19:29:24",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 120.0,
+			"seed": 3861505864,
+			"time": "2026-11-26 19:31:30",
+			"winner": "东皇球"
+		},
+		{
+			"dur": 76.2,
+			"seed": 272773086,
+			"time": "2026-11-26 19:32:52",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 45.7,
+			"seed": 2904637864,
+			"time": "2026-11-26 19:33:42",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 42.9,
+			"seed": 79426120,
+			"time": "2026-11-26 19:34:30",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 23.5,
+			"seed": 4239095096,
+			"time": "2026-11-26 19:34:58",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 31.7,
+			"seed": 3081494950,
+			"time": "2026-11-26 19:35:31",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 34.8,
+			"seed": 3425699291,
+			"time": "2026-11-26 19:36:08",
+			"winner": "钢卷"
+		},
+		{
+			"dur": 27.0,
+			"seed": 1583868265,
+			"time": "2026-11-26 19:36:41",
+			"winner": "光之女皇球"
+		},
+		{
+			"dur": 45.4,
+			"seed": 2265295053,
+			"time": "2026-11-26 19:37:32",
+			"winner": "塔露拉球"
+		},
+		{
+			"dur": 43.6,
+			"seed": 559494833,
+			"time": "2026-11-26 19:38:20",
+			"winner": "海皇"
+		},
+		{
+			"dur": 25.2,
+			"seed": 1196152604,
+			"time": "2026-11-26 19:38:52",
+			"winner": "光之女皇球"
 		}
 	],
 	"templates": {
@@ -452,7 +542,7 @@
 			"infinite_mass": false,
 			"invulnerable": false,
 			"mass": 70.0,
-			"missile_count": 5.0,
+			"missile_count": 5,
 			"missile_curve": 26.0,
 			"missile_size": 3.0,
 			"pulse_damage": 0.5,
@@ -581,7 +671,7 @@
 			"bolt_px": 140.0,
 			"bolt_radius": 25.0,
 			"bolt_speed": 700.0,
-			"bounce_max": 30.0,
+			"bounce_max": 30,
 			"bounce_on": true,
 			"child_ignore": 0.16,
 			"color": "#159c8a",
@@ -599,7 +689,7 @@
 			"split_angle": 17.0,
 			"split_px": 200.0,
 			"split_speed_k": 1.0,
-			"split_times": 3.0,
+			"split_times": 3,
 			"trail_on": true,
 			"travel_speed": 500.0
 		},
@@ -723,7 +813,7 @@
 			"dual": true,
 			"fire_interval": 0.2,
 			"fire_range": 2000.0,
-			"frag_count": 14.0,
+			"frag_count": 14,
 			"frag_damage": 0.5,
 			"fx_on": true,
 			"fx_scale": 1.0,
@@ -733,7 +823,7 @@
 			"hp": 85.0,
 			"infinite_mass": false,
 			"invulnerable": false,
-			"mag_size": 7.0,
+			"mag_size": 7,
 			"mass": 40.0,
 			"radius": 44.0,
 			"recoil_kick": 1.0,
@@ -760,7 +850,7 @@
 			"invulnerable": false,
 			"mass": 45.0,
 			"punch_combo_gap": 0.0,
-			"punch_count": 6.0,
+			"punch_count": 6,
 			"punch_damage": 0.6,
 			"punch_gap": 0.15,
 			"punch_range": 230.0,
@@ -834,7 +924,7 @@
 			"infinite_mass": false,
 			"invulnerable": false,
 			"mass": 80.0,
-			"note_count": 10.0,
+			"note_count": 10,
 			"radius": 62.0,
 			"stun_time": 1.8,
 			"travel_speed": 450.0,
@@ -924,8 +1014,8 @@
 			"infinite_mass": false,
 			"invulnerable": false,
 			"mass": 70.0,
-			"max_burst": 9.0,
-			"pellet_count": 6.0,
+			"max_burst": 9,
+			"pellet_count": 6,
 			"pellet_damage": 0.6,
 			"pellet_radius": 8.0,
 			"pellet_range_mult": 6.0,
@@ -1013,7 +1103,7 @@
 			"sky_blade_glow": 1.0,
 			"sky_charge": 0.45,
 			"sky_damage": 5.0,
-			"sky_every": 1.0,
+			"sky_every": 1,
 			"sky_range": 250.0,
 			"sky_root_time": 0.5,
 			"swing_damage": 3.0,
@@ -1121,7 +1211,7 @@
 			"color": "#d8ab33",
 			"contact_damage": 1.0,
 			"display_name": "海皇",
-			"hp": 95.0,
+			"hp": 100.0,
 			"infinite_mass": false,
 			"invulnerable": false,
 			"mass": 55.0,
@@ -1163,5 +1253,5 @@
 			"ult_time": 15.0
 		}
 	},
-	"time_limit": 120.0
+	"time_limit": 0.0
 }
