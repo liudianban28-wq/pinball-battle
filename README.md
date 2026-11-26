@@ -69,7 +69,7 @@ C:\Users\<用户名>\AppData\Roaming\Godot\app_userdata\弹球对战\roster.json
 ```
 
 对照用：
-- [`数值存档/roster.json`](数值存档/roster.json)：作者当前存档原件（`默认数值.gd` 就是从它生成的）
+- [`数值存档/roster.json`](数值存档/roster.json)：作者的一份存档快照（导出 `默认数值.gd` 用的就是它，24 套模板与默认值完全一致）
 - [`数值存档/我的数值.md`](数值存档/我的数值.md)：24 颗球每一格参数的中文对照表（打包时导出，个别数值之后又调过，以 `默认数值.gd` 为准）
 
 ---
