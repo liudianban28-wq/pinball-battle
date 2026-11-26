@@ -1,0 +1,1598 @@
+Godot Engine v4.7.2.stable.steam.ed1daf0bf - https://godotengine.org
+
+════ 圣剑球 · 电脑版无头仿真 ════
+
+[1] ① 挥剑：扇形内挨打 / 扇形外不挨
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene1 (res://仿真_剑.gd:146)
+       [6] _initialize (res://仿真_剑.gd:605)
+  ✅ 正前方的木桩挨了 3.0 点
+  ✅ 正上方的木桩没挨打（在扇形外）
+  ✅ 还停在第 1 阶段
+
+[2] 一阶段间隔越来越短
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene2 (res://仿真_剑.gd:171)
+       [6] _initialize (res://仿真_剑.gd:606)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene2 (res://仿真_剑.gd:171)
+       [6] _initialize (res://仿真_剑.gd:606)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene2 (res://仿真_剑.gd:171)
+       [6] _initialize (res://仿真_剑.gd:606)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene2 (res://仿真_剑.gd:171)
+       [6] _initialize (res://仿真_剑.gd:606)
+  ✅ 采到 3 个出手间隔
+  ❌ 第二剑没有一下拉满：2.35（该在 0.8~2.0 之间）
+  ✅ 一次比一次短：2.35 → 1.85 → 1.45
+
+[3] 一阶段打满才转阶段
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:223)
+       [6] _initialize (res://仿真_剑.gd:607)
+  ✅ 确实进了二阶段：18.00 秒
+  ✅ 没有提前转：18.00 秒 ≥ 10.00 秒
+  ❌ 也没拖过头：18.00 秒 ≤ 10.10 秒
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:238)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:238)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:238)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:238)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:238)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:238)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:238)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:238)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:238)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:238)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:238)
+       [6] _initialize (res://仿真_剑.gd:607)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _when_phase2 (res://仿真_剑.gd:205)
+       [5] _scene3 (res://仿真_剑.gd:238)
+       [6] _initialize (res://仿真_剑.gd:607)
+  ✅ accel=4/hold=2 时照样没提前：9.00 秒（总长该 9.00）
+  ✅ 也没拖过头：9.00 秒 ≤ 9.10 秒
+  ✅ 参数压到下限时 0.2 秒后就转（实测 0.22）
+
+[4] ② 天降：锁定血量最多的
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _begin_sky (res://balls/sword.gd:323)
+       [2] _fire (res://balls/sword.gd:216)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene4 (res://仿真_剑.gd:278)
+       [6] _initialize (res://仿真_剑.gd:608)
+     诊断：phase=1 sky_pending=false sky_drop=-1.00 sky_hit=true 落点=(1050.0, 700.0) 胖=(1050.0, 700.0)
+  ✅ 落点贴着血量最多的那个（距离 0 px）
+  ✅ 胖子吃了 5.0 点
+
+[5] ② 天降：定点砸，人跑了也砸原处
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _begin_sky (res://balls/sword.gd:323)
+       [2] _fire (res://balls/sword.gd:216)
+       [3] update (res://balls/sword.gd:209)
+       [4] _scene5 (res://仿真_剑.gd:312)
+       [5] _initialize (res://仿真_剑.gd:609)
+  ✅ 确实开始举剑了
+  ✅ 出手瞬间就锁死了位置
+  ✅ 人都跑出范围了，砸不中（吃了 0.0）
+
+[6] 参数面板
+  ✅ 23 个专属参数都在（缺：[]）
+  ✅ 废弃参数已经清干净（残留：[]）
+
+[7] 施法期间照常移动
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _begin_sky (res://balls/sword.gd:323)
+       [2] _fire (res://balls/sword.gd:216)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene7 (res://仿真_剑.gd:389)
+       [6] _initialize (res://仿真_剑.gd:611)
+  ✅ 确实进入了举剑蓄力
+  ✅ 举剑 0.3 秒期间往前挪了 36 px（该 ≈36）
+
+[8] 二阶段节奏（先慢后快到上限）
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:417)
+       [6] _initialize (res://仿真_剑.gd:612)
+  ✅ 采到 42 个出手间隔
+  ✅ 第二手没有一下拉满：1.00（该在 0.5~1.2 之间）
+  ✅ 一次比一次快：1.00 → 0.70 → 0.10
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:437)
+       [6] _initialize (res://仿真_剑.gd:612)
+  ✅ 到上限后不再往下掉，保持 0.10 秒
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:451)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:451)
+       [6] _initialize (res://仿真_剑.gd:612)
+  ✅ sky_every=0 时一次都没砸（纯挥剑）
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _begin_sky (res://balls/sword.gd:323)
+       [2] _fire (res://balls/sword.gd:216)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:471)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _begin_sky (res://balls/sword.gd:323)
+       [2] _fire (res://balls/sword.gd:216)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:471)
+       [6] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _begin_sky (res://balls/sword.gd:314)
+       [3] _fire (res://balls/sword.gd:216)
+       [4] update (res://balls/sword.gd:209)
+       [5] _run (res://仿真_剑.gd:120)
+       [6] _scene8 (res://仿真_剑.gd:471)
+       [7] _initialize (res://仿真_剑.gd:612)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _begin_sky (res://balls/sword.gd:323)
+       [2] _fire (res://balls/sword.gd:216)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene8 (res://仿真_剑.gd:471)
+       [6] _initialize (res://仿真_剑.gd:612)
+  ❌ 间隔 0.05 秒时 6 秒里仍砸了 2 次（巨剑没卡在半空）
+  ✅ 天降状态没有卡死（pending=true drop=-1.00）
+
+[9] 圣光 · 从剑上发出来
+  ✅ 举剑朝上时剑尖在球上方（y=571.2 < 球心 700.0）
+  ✅ 剑尖确实伸出去了（离球心 132.5 > 剑长 100.0）
+  ✅ 剑尖没跟球心对齐（横偏 31.0 px，剑是握在身侧的）
+  ✅ 朝右时剑尖在右边（x=828.8）
+  ✅ 朝下时剑尖在下面（y=828.8）
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _begin_sky (res://balls/sword.gd:323)
+       [2] _fire (res://balls/sword.gd:216)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene9 (res://仿真_剑.gd:520)
+       [6] _initialize (res://仿真_剑.gd:613)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _begin_sky (res://balls/sword.gd:323)
+       [2] _fire (res://balls/sword.gd:216)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene9 (res://仿真_剑.gd:520)
+       [6] _initialize (res://仿真_剑.gd:613)
+  ✅ 圣光全关到 0 时照样砸得下来（砸了 2 次）
+  ✅ 圣光全关到 0 时球没出事
+
+[10] 二阶段定身（被打的原地站几秒）
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene10 (res://仿真_剑.gd:547)
+       [6] _initialize (res://仿真_剑.gd:614)
+  ✅ 二阶段的剑确实打着了（3.0 点）
+  ✅ 挨打后 frozen_now() = true（速度会被打成 0）
+  ❌ 定身时长贴着参数 1.50 秒（实测 0.78，末剑落地后略有衰减属正常）
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene10 (res://仿真_剑.gd:561)
+       [6] _initialize (res://仿真_剑.gd:614)
+  ✅ 一阶段的剑确实打着了（3.0 点）
+  ✅ 一阶段的剑不定身（freeze=0.00）
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _swing (res://balls/sword.gd:279)
+       [2] _fire (res://balls/sword.gd:218)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene10 (res://仿真_剑.gd:577)
+       [6] _initialize (res://仿真_剑.gd:614)
+  ✅ 参数填 0 时剑照样打人（3.0 点）
+  ✅ 参数填 0 时一个人都不定身（freeze=0.00）
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _begin_sky (res://balls/sword.gd:323)
+       [2] _fire (res://balls/sword.gd:216)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene10 (res://仿真_剑.gd:593)
+       [6] _initialize (res://仿真_剑.gd:614)
+SCRIPT ERROR: Invalid call. Nonexistent function 'rec_skill_dir' in base 'RefCounted (Harness)'.
+   at: log_skill_dir (res://ball_base.gd:535)
+   GDScript backtrace (most recent call first):
+       [0] log_skill_dir (res://ball_base.gd:535)
+       [1] _begin_sky (res://balls/sword.gd:323)
+       [2] _fire (res://balls/sword.gd:216)
+       [3] update (res://balls/sword.gd:209)
+       [4] _run (res://仿真_剑.gd:120)
+       [5] _scene10 (res://仿真_剑.gd:593)
+       [6] _initialize (res://仿真_剑.gd:614)
+  ✅ 天降确实砸到人了
+  ✅ 挨砸的也定身了（freeze=1.18）
+
+=== 跑完 ===
+失败 4 项

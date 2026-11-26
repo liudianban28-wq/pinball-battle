@@ -1,0 +1,74 @@
+Godot Engine v4.7.2.stable.steam.ed1daf0bf - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: Identifier "g" not declared in the current scope.
+   at: GDScript::reload (res://balls/queen_of_light.gd:571)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://_工具/仿真_女皇.gd:34)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+   at: GDScript::reload (res://main.gd:0)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://_工具/仿真_女皇.gd:34)
+ERROR: Failed to load script "res://main.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://_工具/仿真_女皇.gd:34)
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+   at: _try_load (res://main.gd:837)
+   GDScript backtrace (most recent call first):
+       [0] _try_load (res://main.gd:837)
+       [1] _load_roster (res://main.gd:754)
+       [2] _open_setup (res://main.gd:935)
+       [3] _ready (res://main.gd:386)
+WARNING: 主存档读不出来，已另存为 .broken.json
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _load_roster (res://main.gd:759)
+       [1] _open_setup (res://main.gd:935)
+       [2] _ready (res://main.gd:386)
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+   at: _try_load (res://main.gd:837)
+   GDScript backtrace (most recent call first):
+       [0] _try_load (res://main.gd:837)
+       [1] _load_roster (res://main.gd:763)
+       [2] _open_setup (res://main.gd:935)
+       [3] _ready (res://main.gd:386)
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+   at: build_match (res://main.gd:591)
+   GDScript backtrace (most recent call first):
+       [0] build_match (res://main.gd:591)
+       [1] _open_setup (res://main.gd:936)
+       [2] _ready (res://main.gd:386)
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+   at: _lib_cell (res://main.gd:1163)
+   GDScript backtrace (most recent call first):
+       [0] _lib_cell (res://main.gd:1163)
+       [1] _ball_library (res://main.gd:1157)
+       [2] _open_setup (res://main.gd:947)
+       [3] _ready (res://main.gd:386)
+ERROR: Required object "rp_child" is null.
+   at: add_child (scene/main/node.cpp:1715)
+   GDScript backtrace (most recent call first):
+       [0] _ball_library (res://main.gd:1157)
+       [1] _open_setup (res://main.gd:947)
+       [2] _ready (res://main.gd:386)
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+   at: _lib_cell (res://main.gd:1163)
+   GDScript backtrace (most recent call first):
+       [0] _lib_cell (res://main.gd:1163)
+       [1] _ball_library (res://main.gd:1157)
+       [2] _open_setup (res://main.gd:947)
+       [3] _set_arena (res://main.gd:1563)
+       [4] _run (res://_工具/仿真_女皇.gd:116)
+ERROR: Required object "rp_child" is null.
+   at: add_child (scene/main/node.cpp:1715)
+   GDScript backtrace (most recent call first):
+       [0] _ball_library (res://main.gd:1157)
+       [1] _open_setup (res://main.gd:947)
+       [2] _set_arena (res://main.gd:1563)
+       [3] _run (res://_工具/仿真_女皇.gd:116)
+
+[①] 基本属性
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+   at: _run (res://_工具/仿真_女皇.gd:122)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://_工具/仿真_女皇.gd:122)

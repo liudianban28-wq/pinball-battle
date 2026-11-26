@@ -1,0 +1,29 @@
+Godot Engine v4.7.2.stable.steam.ed1daf0bf - https://godotengine.org
+
+
+===== 逐球：同种子 12345 各跑两遍，逐帧对比 =====
+  ✅ 钢卷     1500 帧一致（25.0 秒）
+  ✅ 剑客     1500 帧一致（25.0 秒）
+  ✅ 激光球    1500 帧一致（25.0 秒）
+  ✅ 霰弹球    1500 帧一致（25.0 秒）
+  ✅ 音符球    1500 帧一致（25.0 秒）
+  ✅ 音速球    1500 帧一致（25.0 秒）
+  ✅ 石头球    1500 帧一致（25.0 秒）
+  ✅ 初雪球    1500 帧一致（25.0 秒）
+  ✅ 耄耋球    1500 帧一致（25.0 秒）
+  ✅ 焰苇球    1500 帧一致（25.0 秒）
+  ✅ 圣剑球    1500 帧一致（25.0 秒）
+  ✅ 龙卷球    1500 帧一致（25.0 秒）
+  ✅ 班尼球    1500 帧一致（25.0 秒）
+  ✅ 法战球    1500 帧一致（25.0 秒）
+  ✅ 宇宙球    1500 帧一致（25.0 秒）
+  ✅ 大圣球    1500 帧一致（25.0 秒）
+  ✅ 光之女皇球  1500 帧一致（25.0 秒）
+  ✅ 东皇球    1500 帧一致（25.0 秒）
+
+———— 结论 ————
+全部 18 个球：同种子逐帧完全一致 —— 球自身的随机确实同一把锁
+WARNING: 12 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
