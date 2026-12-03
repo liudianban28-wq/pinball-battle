@@ -39,25 +39,7 @@ Licensed for use under the KanaWorks Sakuga VFX license.
 
 ---
 
-## 三、序列帧特效：pixelfx（MIT）
-
-`特效/sheets/`、`特效/pixelfx/` 里的 232 个像素特效图集来自 pixelfx。
-
-```
-pixelfx — Copyright (c) 2026 Patch, Hugo Duprez
-MIT License（全文见 特效/pixelfx/LICENSE）
-https://github.com/patch-gg/pixelfx
-```
-
-MIT 允许商用、修改、再分发，条件是**保留版权声明与许可全文**。
-`特效/pixelfx/LICENSE` 随仓库保留，删素材时别把它删了。
-
----
-
-## 四、引擎与字体
+## 三、引擎与字体
 
 - 引擎：**Godot Engine 4.7.2**（MIT）
-- 字体：`fonts/NotoSansSC-Regular.otf` —— **Noto Sans SC Regular**，
-  © 2014-2020 Adobe，**SIL Open Font License 1.1**（全文见 `fonts/NOTICE.txt`）。
-  只用于 Web 导出的中文界面；桌面版仍走系统字体（微软雅黑），不加载此文件。
-  OFL 允许随软件分发，要求保留本版权与许可声明、不单独售卖字体本身。
+- 字体：使用 Godot 内置 fallback 字体，未额外引入第三方字体

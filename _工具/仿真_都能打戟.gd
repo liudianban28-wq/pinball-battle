@@ -42,7 +42,8 @@ const NO_SKILL_DAMAGE := ["maodie.gd"]
 
 # 在【这个测试台】上打不到的，机制上没错但摆不出来：
 #   芙芙球的爆炸是「链水侍尸体原地炸」，没水侍死在这儿，炸点自然离戟很远
-const HARNESS_LIMIT := ["fufu.gd"]
+#   冰壶的专项撞击来自开战生成的无血量小壶；本测试台直接摆球，无出场道具。
+const HARNESS_LIMIT := ["fufu.gd", "curling.gd"]
 
 var main = null
 var fails := 0
@@ -181,7 +182,7 @@ func _run() -> void:
 			print("   ↑ %s 的技能本来就不出伤害（哈气只推开人），不适用这条" % name)
 			continue
 		if name in HARNESS_LIMIT:
-			print("   · %s 的爆炸发生在水侍尸体处，这个测试台摆不出来" % name)
+			print("   · %s 需要此测试台未布置的附属实体/道具，跳过伤害断言" % name)
 			continue
 		# 判据：戟血到底掉没掉。
 		#   ⚠ 原来这里用「一次都没出手就算放不出来，跳过」当逃生口 ——

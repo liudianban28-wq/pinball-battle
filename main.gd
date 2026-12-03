@@ -211,6 +211,9 @@ func spawn_minion(m) -> void:
 	if rec_on:
 		_rec_alloc_id(m)
 
+# 无血量、不可索敌的场上道具，不和参赛球共用碰撞或存档列表。
+var contact_props: Array = []
+
 var state := "setup"
 var winner_name := ""
 # 胜方的 key（队伍是 int，散人是球本身；全灭时是 null）。收尾音乐靠它判断谁赢了
@@ -290,6 +293,7 @@ const BALL_TYPES := [
 	preload("res://balls/talulah.gd"),
 	preload("res://balls/elf.gd"),
 	preload("res://balls/trident.gd"),
+	preload("res://balls/curling.gd"),
 ]
 
 # 2026-11-26 用户：「把芙芙球移除球库吧，但是在代码里留着」
@@ -977,34 +981,9 @@ func build_match() -> Array:
 	return list
 
 
-# ── 随包附带的作者数值 ──
-# 首次运行（用户目录还没有 roster.json）时，把 默认数值.gd 里那套调好的参数
-# 灌进默认阵容，让别人开箱就是作者手感，而不是代码写死的初始值。
-#   ⚠ 只挂在「读不到存档」这一条路上。玩家自己有存档时一行都不碰。
-const AUTHOR_DEFAULTS := preload("res://默认数值.gd")
-
-func _apply_author_defaults() -> void:
-	for b in balls:
-		var scr = b.get_script()
-		if scr is Script:
-			var tpl: Dictionary = AUTHOR_DEFAULTS.TEMPLATES.get(scr.resource_path, {})
-			if not tpl.is_empty():
-				_apply_saved(b, tpl)
-		# apply_saved_params 只写 max_hp，当前血量得跟着一起抬
-		b.hp = b.max_hp
-
-	# 模板库也铺上：之后在球库里加新球，照抄的是这套数值而不是代码默认值
-	templates = AUTHOR_DEFAULTS.TEMPLATES.duplicate(true)
-
-	# 作者当前设置是「不限时」= 0，也照原样带上（0 是合法值，不能当"没设置"跳过）
-	time_limit = AUTHOR_DEFAULTS.TIME_LIMIT
-	arena_side = clampf(AUTHOR_DEFAULTS.ARENA_SIDE, ARENA_MIN, ARENA_MAX)
-	arena_custom = AUTHOR_DEFAULTS.ARENA_CUSTOM
-	ARENA = Rect2(Vector2.ZERO, Vector2(arena_side, arena_side))
-
-
 # 开战前把打过的痕迹清掉，血量回到配置值
 func _restore_roster() -> void:
+	contact_props.clear()
 	# ⚠ 上一局留下的毛猴（大圣亡语分身）先清掉。
 	#   它们只是场上实体，不是参赛者 —— 下一局不该带着它们，更不该被「复活」。
 	_purge_minions()
@@ -1020,6 +999,7 @@ func _restore_roster() -> void:
 		b.hit_cd = 0.0
 		# 上一局的「重复碰同一个对手」记录不能带到这一局
 		b.contact_chain.clear()
+		b.rear_contact_rounds.clear()
 		b.contact_scale = 1.0
 		# ── 所有负面状态一次清掉：禁锢 / 禁技 / 击退 / 减速 / 冻结 / 灼烧 / 脆弱
 		#   ⚠ 这里以前是手写几行的，漏了灼烧和流血 → 一把打完回名单，
@@ -1343,7 +1323,6 @@ func _open_setup() -> void:
 	if balls.is_empty():
 		if not _load_roster():
 			balls = build_match()
-			_apply_author_defaults()
 
 	_new_ui()
 	_expand_ui(true)
@@ -2730,7 +2709,7 @@ func start_battle() -> void:
 		_rec_alloc_id(b)
 
 		var ang := TAU * float(i) / float(n) + rng.randf_range(-0.15, 0.15)
-		b.pos = center + Vector2(cos(ang), sin(ang)) * ring
+		b.pos = _clamp_body(center + Vector2(cos(ang), sin(ang)) * ring, _body_bounds(b))
 
 		# 初速度：朝场地内侧随机偏转，再避开垂直/平行于墙的方向
 		var sp: float = b.travel_speed
@@ -2739,6 +2718,11 @@ func start_battle() -> void:
 		var va: float = base + rng.randf_range(-1.0, 1.0)
 		va = _avoid_axes(va, 20.0)
 		b.vel = Vector2(cos(va), sin(va)) * sp
+
+	# 出生方向已经确定；道具留在球库、胜负和回放参赛者列表之外。
+	for b in pl0:
+		if b.has_method("make_contact_prop"):
+			contact_props.append(b.make_contact_prop(ARENA))
 
 	if ui:
 		ui.visible = false
@@ -2991,6 +2975,12 @@ func _physics_process(delta: float) -> void:
 		# 后面打的伤害会继续算成班尼的贡献
 		b.buff_src = null
 
+	var prop_previous := {}
+	if not contact_props.is_empty():
+		for b in balls:
+			if b.alive:
+				prop_previous[b] = b.pos
+
 	for b in balls:
 		if not b.alive:
 			continue
@@ -2999,15 +2989,20 @@ func _physics_process(delta: float) -> void:
 		_bounce_walls(b)
 		_hold_speed(b)
 
-	for i in range(balls.size()):
-		for j in range(i + 1, balls.size()):
-			_collide(balls[i], balls[j])
+	_solve_ball_contacts()
+	for i in range(contact_props.size() - 1, -1, -1):
+		var prop = contact_props[i]
+		var owner = prop.get_owner_ball()
+		if owner == null or owner.is_gone():
+			contact_props.remove_at(i)
+		else:
+			prop.step(self, delta, prop_previous)
 
 	# 本帧接触状态存档，供下一帧判断「是不是新碰上」
 	for b in balls:
 		b.contacts_prev = b.contacts_now
 
-	# ⚠ 回放采样点：两圈 _collide 之后、_update_hp_gap() 之前 ——
+	# ⚠ 回放采样点：碰撞与墙体约束求解之后、_update_hp_gap() 之前 ——
 	#   这一刻所有球的位置、血量都是本帧最终值，抓了才准
 	if rec_on and game_time - rec_last_t >= 0.0667 - 0.0005:
 		_rec_sample()
@@ -3090,6 +3085,7 @@ func _physics_process(delta: float) -> void:
 		_force_finish_pending()
 		# 毛猴只在战斗里存在：对局一结束就把它们清出去
 		_purge_minions()
+		contact_props.clear()
 		# 胜方的专属庆祝曲（目前只有曼巴球登记）。只触发一次：
 		# state == "over" 之后每帧都会进这个块，不设闸会把曲子每帧重头开一遍
 		if not _end_music_done:
@@ -3291,11 +3287,11 @@ func _record_match() -> void:
 
 
 func _bounce_walls(b) -> void:
-	var r: float = b.radius
-	var l := ARENA.position.x + r
-	var rt := ARENA.position.x + ARENA.size.x - r
-	var tp := ARENA.position.y + r
-	var bt := ARENA.position.y + ARENA.size.y - r
+	var bounds := _body_bounds(b)
+	var l := bounds.position.x
+	var rt := bounds.end.x
+	var tp := bounds.position.y
+	var bt := bounds.end.y
 
 	var bounced := false
 	var axis := Vector2.ZERO
@@ -3304,7 +3300,9 @@ func _bounce_walls(b) -> void:
 	var dir_x := 0.0
 	var dir_y := 0.0
 
-	if b.pos.x < l:
+	if l == rt:
+		b.pos.x = l  # 球比场地还宽时只居中，不能反复当作撞墙
+	elif b.pos.x < l:
 		b.pos.x = l
 		dir_x = 1.0
 		axis.x = 1.0
@@ -3315,7 +3313,9 @@ func _bounce_walls(b) -> void:
 		axis.x = 1.0
 		bounced = true
 
-	if b.pos.y < tp:
+	if tp == bt:
+		b.pos.y = tp
+	elif b.pos.y < tp:
 		b.pos.y = tp
 		dir_y = 1.0
 		axis.y = 1.0
@@ -3366,7 +3366,151 @@ func _bounce_walls(b) -> void:
 		_rec_event("wall", b, rad_to_deg(b.vel.angle()), "")
 
 
-func _collide(a, b) -> void:
+# 墙只限制球本体，护盾体积仍然只参与球与球之间的碰撞。
+func _body_bounds(b) -> Rect2:
+	var size := ARENA.size
+	var r: float = maxf(b.radius, 0.0)
+	var pad := Vector2(minf(r, size.x * 0.5), minf(r, size.y * 0.5))
+	return Rect2(ARENA.position + pad, size - pad * 2.0)
+
+
+func _clamp_body(p: Vector2, bounds: Rect2) -> Vector2:
+	return p.clamp(bounds.position, bounds.end)
+
+
+func _solve_ball_contacts() -> void:
+	# 后更新的球可能通过技能移动已更新过的球。这里只修位置，不伪造撞墙事件。
+	for b in balls:
+		if b.alive:
+			b.pos = _clamp_body(b.pos, _body_bounds(b))
+	var fixed_speed := {}
+	for i in range(balls.size()):
+		for j in range(i + 1, balls.size()):
+			_collide(balls[i], balls[j], fixed_speed)
+	# 保留这一帧的质量转向，但在下一次积分位移前恢复球各自的设定速度。
+	for b in fixed_speed:
+		if not b.alive or b.launched_now() or _is_anchor(b):
+			continue
+		if b.vel.length_squared() <= 0.000001 and not b.frozen_now() and b.speed_now() > b.speed_cut():
+			# 弹性解恰好得出零向量（例如等质量撞上静止对手）时，没有方向可归一化。
+			# 固定速度规则下沿离开接触的法线走，不把球永久停住。
+			b.vel = fixed_speed[b]
+		_hold_speed(b)
+	# 接触回调也能移动球；最终可见位置不得越界。
+	for b in balls:
+		if b.alive:
+			b.pos = _clamp_body(b.pos, _body_bounds(b))
+
+
+# 沿指定方向还能走多少；用来识别墙支撑，分离不超过墙体边界。
+func _room_along(p: Vector2, dir: Vector2, bounds: Rect2, limit: float) -> float:
+	var room := limit
+	if absf(dir.x) > 0.000001:
+		var edge := bounds.end.x if dir.x > 0.0 else bounds.position.x
+		room = minf(room, (edge - p.x) / dir.x)
+	if absf(dir.y) > 0.000001:
+		var edge := bounds.end.y if dir.y > 0.0 else bounds.position.y
+		room = minf(room, (edge - p.y) / dir.y)
+	return maxf(room, 0.0)
+
+
+# 返回受墙阻挡的一侧（1 = a，2 = b）；无墙时沿用原来的质量分摊。
+func _separate_bodies(a, b, n: Vector2, d: float, min_d: float, anchor_a: bool, anchor_b: bool) -> int:
+	var share_a := 0.0
+	var share_b := 0.0
+	var gap := SEP_GAP
+	if anchor_a and anchor_b:
+		if a.infinite_mass != b.infinite_mass:
+			share_a = 0.0 if a.infinite_mass else 1.0
+			share_b = 1.0 - share_a
+		else:
+			share_a = 0.5
+			share_b = 0.5
+	elif anchor_a:
+		share_b = 1.0
+	elif anchor_b:
+		share_a = 1.0
+	else:
+		var total_mass: float = a.mass + b.mass
+		share_a = b.mass / total_mass
+		share_b = a.mass / total_mass
+		gap *= 0.5
+	var distance := min_d - d + gap
+	var bounds_a := _body_bounds(a)
+	var bounds_b := _body_bounds(b)
+	var room_a := _room_along(a.pos, -n, bounds_a, distance)
+	var room_b := _room_along(b.pos, n, bounds_b, distance)
+	var want_a := distance * share_a
+	var want_b := distance * share_b
+	var overlap := min_d - d
+	var blocked := 0
+	# 只剩预留间隙不够时，不算被墙挤死；按实心球重叠量判断。
+	if room_a < overlap * share_a - 0.001 or (room_a < 0.001 and b.vel.dot(n) < -0.001):
+		blocked |= 1
+	if room_b < overlap * share_b - 0.001 or (room_b < 0.001 and a.vel.dot(n) > 0.001):
+		blocked |= 2
+	if blocked != 0:
+		# 墙托住了被推的一侧。不沿墙找远处的落点，也不把位置修正转嫁给另一球；
+		# 保留已有的少量重叠，让下面的反推和下一帧正常运动把它解开。
+		return blocked
+	if share_a > 0.0:
+		a.pos = _clamp_body(a.pos - n * minf(want_a, room_a), bounds_a)
+	if share_b > 0.0:
+		b.pos = _clamp_body(b.pos + n * minf(want_b, room_b), bounds_b)
+	return 0
+
+
+# 在墙角反推只改方向，不触发撞墙技能。反射方向若又朝自己的墙，
+# 从离开接触面的切线和场地轴向中选一个不再施压的方向。
+func _turn_from_wall_contact(ball, away: Vector2) -> void:
+	if ball.stays_still() or ball.launched_now() or ball.frozen_now():
+		return
+	var v: Vector2 = ball.vel
+	var press := v.dot(away)
+	if press >= -0.001:
+		return
+	var reflected := v - 2.0 * press * away
+	var bounds := _body_bounds(ball)
+	var p: Vector2 = ball.pos
+	var best := Vector2.ZERO
+	var score := -INF
+	for dir: Vector2 in [reflected.normalized(), away, away.orthogonal(), -away.orthogonal(), Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		if dir.dot(away) < -0.00001:
+			continue
+		if _room_along(p, dir, bounds, 0.01) < 0.009:
+			continue
+		var similarity := dir.dot(reflected)
+		if similarity > score:
+			best = dir
+			score = similarity
+	ball.vel = (away if best.is_zero_approx() else best) * v.length()
+
+# 从碰撞前的速度判断是谁从后面追上。两个球都朝接触方向跑，且后者要更快。
+func _is_rear_contact(chaser, lead, toward: Vector2) -> bool:
+	var angle: float = chaser.rear_contact_angle
+	if angle <= 0.0:
+		return false
+	var c: Vector2 = chaser.vel
+	var l: Vector2 = lead.vel
+	if l.length_squared() <= 0.0001 or (c - l).dot(toward) <= 0.01:
+		return false
+	var alignment := cos(deg_to_rad(angle))
+	return c.normalized().dot(toward) >= alignment and l.normalized().dot(toward) >= alignment
+
+
+func _continue_rear_round(chaser, lead, toward: Vector2, surface_gap: float) -> bool:
+	var id: int = lead.get_instance_id()
+	if not chaser.rear_contact_rounds.has(id):
+		return false
+	var initial: Vector2 = chaser.rear_contact_rounds[id]
+	# 换到另一侧相当于一次新撞击；小幅侧滑、以及分离 solver 留下的小缝不算。
+	if surface_gap >= maxf(float(chaser.rear_contact_reset_gap), 0.001) or initial.dot(toward) <= 0.0:
+		chaser.rear_contact_rounds.erase(id)
+		return false
+	return true
+
+
+func _collide(a, b, fixed_speed: Dictionary = {}) -> void:
 	if not a.alive or not b.alive:
 		return
 
@@ -3376,10 +3520,18 @@ func _collide(a, b) -> void:
 	#   而且要求「有碰撞体积」—— 别的球得被那层盾顶开，不能穿进去。
 	#   其它球这两个函数返回的都是 radius，所以对它们来说行为一个字节都没变
 	var min_d: float = a.collision_radius() + b.collision_radius()
-	if d >= min_d or d < 0.001:
+	if min_d <= 0.0 or (d >= min_d and a.rear_contact_rounds.is_empty() and b.rear_contact_rounds.is_empty()):
 		return
 
-	var n: Vector2 = d_vec / d
+	var n: Vector2 = d_vec / d if d > 0.000001 else (a.vel - b.vel).normalized()
+	if n.is_zero_approx():
+		n = Vector2.RIGHT
+	var rear_a := _continue_rear_round(a, b, n, d - min_d)
+	var rear_b := _continue_rear_round(b, a, -n, d - min_d)
+	if d >= min_d:
+		return
+	var starts_rear_a: bool = not a.is_friendly(b) and not b.is_friendly(a) and _is_rear_contact(a, b, n)
+	var starts_rear_b: bool = not starts_rear_a and not a.is_friendly(b) and not b.is_friendly(a) and _is_rear_contact(b, a, -n)
 
 	# 谁推不动：无限质量 或 正定身（大炮球蓄力/开火）
 	var anchor_a := _is_anchor(a)
@@ -3407,33 +3559,17 @@ func _collide(a, b) -> void:
 		b.contacts_now[a] = true
 		return
 
-	# ── 位置分离（留出缝隙，否则下一帧又判定重叠，会变成贴着磨）
-	if anchor_a and anchor_b:
-		# 两边都推不动。但无限质量的那个是真的不能挪，只挪「只是被定住」的那边
-		var overlap0: float = min_d - d
-		if a.infinite_mass and not b.infinite_mass:
-			b.pos = a.pos + n * (min_d + SEP_GAP)
-		elif b.infinite_mass and not a.infinite_mass:
-			a.pos = b.pos - n * (min_d + SEP_GAP)
-		else:
-			a.pos -= n * (overlap0 * 0.5 + SEP_GAP * 0.5)
-			b.pos += n * (overlap0 * 0.5 + SEP_GAP * 0.5)
-	elif anchor_a:
-		b.pos = a.pos + n * (min_d + SEP_GAP)
-	elif anchor_b:
-		a.pos = b.pos - n * (min_d + SEP_GAP)
-	else:
-		var total_m: float = a.mass + b.mass
-		var overlap: float = min_d - d
-		a.pos -= n * overlap * (b.mass / total_m)
-		b.pos += n * overlap * (a.mass / total_m)
-		a.pos -= n * (SEP_GAP * 0.5) * (b.mass / total_m)
-		b.pos += n * (SEP_GAP * 0.5) * (a.mass / total_m)
+	var blocked := _separate_bodies(a, b, n, d, min_d, anchor_a, anchor_b)
 
 	# ── 速度解算
 	var sep: float = (b.vel - a.vel).dot(n)
 
-	if sep < 0.0:
+	if blocked != 0:
+		if blocked & 2:
+			_turn_from_wall_contact(a, -n)
+		if blocked & 1:
+			_turn_from_wall_contact(b, n)
+	elif sep < 0.0:
 		if anchor_a and anchor_b:
 			# 两边都推不动，就按等质量弹性碰撞处理：法向分量互换
 			# 速度大小随后由 _hold_speed 各自锁回自己的 travel_speed
@@ -3454,6 +3590,8 @@ func _collide(a, b) -> void:
 			var v2n_new: float = (v2n * (b.mass - a.mass) + 2.0 * a.mass * v1n) / total_m2
 			a.vel += n * (v1n_new - v1n)
 			b.vel += n * (v2n_new - v2n)
+			fixed_speed[a] = -n
+			fixed_speed[b] = n
 
 	# ── 接触行为：每碰上算一次，分开后重新撞才算新的一次（不设时间冷却）
 	# 但被定住的球（禁锢、大炮开火）自己不会动，会和对面一直贴着分不开，
@@ -3472,23 +3610,33 @@ func _collide(a, b) -> void:
 	b.contacts_now[a] = true
 	# 回放事件：新碰上才算一次（贴着磨不刷屏），角度记这一下的碰撞法线
 	if fire and rec_on:
-		_rec_event("hit", a, rad_to_deg(d_vec.angle()), "", b)
+		_rec_event("hit", a, rad_to_deg(n.angle()), "", b)
 	if fire:
-		# 同一对球短时间内反复碰 → 伤害递减（`ball_base.note_contact`）。
-		# 先算好倍率再触发，两边各记各的一份
-		a.contact_scale = a.note_contact(b)
-		b.contact_scale = b.note_contact(a)
+		# 一轮追尾中，两边的本体伤害只结算首次；技能回调、轨迹和固定速率都不变。
+		var suppress := not pinned and (rear_a or rear_b)
+		if not suppress:
+			a.contact_scale = a.note_contact(b)
+			b.contact_scale = b.note_contact(a)
+			if starts_rear_a:
+				a.rear_contact_rounds[b.get_instance_id()] = n
+			elif starts_rear_b:
+				b.rear_contact_rounds[a.get_instance_id()] = -n
+		a.suppress_body_contact = suppress
+		b.suppress_body_contact = suppress
 		a.on_contact(b)
 		b.on_contact(a)
+		a.suppress_body_contact = false
+		b.suppress_body_contact = false
 
-	# ── 保证双方都朝外跑，且法向速度够大，不会贴着滑
-	if anchor_a and anchor_b:
-		_ensure_outward(a, -n)
-		_ensure_outward(b, n)
-	elif anchor_a:
-		_ensure_outward(b, n)
-	elif anchor_b:
-		_ensure_outward(a, -n)
+	# 受墙阻挡时不再给被挤的一方追加一个朝墙的速度。
+	if blocked == 0:
+		if anchor_a and anchor_b:
+			_ensure_outward(a, -n)
+			_ensure_outward(b, n)
+		elif anchor_a:
+			_ensure_outward(b, n)
+		elif anchor_b:
+			_ensure_outward(a, -n)
 
 	no_hit = 0.0
 
@@ -4296,6 +4444,10 @@ func _draw_world() -> void:
 		draw_circle(b.pos + Vector2(-r * 0.32, -r * 0.34), r * 0.3, Color(1, 1, 1, 0.10))
 		if b.flash > 0.02:
 			draw_circle(b.pos, r, Color(1, 1, 1, b.flash * 0.3))
+
+	if not (dbg_mute & MUTE_BODY):
+		for prop in contact_props:
+			prop.draw(self)
 
 	# 队伍标记：套一圈队色光环，右上角再挂一个小队徽写队号。
 	# 没队伍的球（0）什么都不画，保持原来的样子。

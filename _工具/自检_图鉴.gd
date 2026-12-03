@@ -63,6 +63,6 @@ func _init() -> void:
 		var nm: String = str(c.cur_script.new().display_name)
 		if not is_instance_valid(c._root):
 			bad.append(nm)
-	print("[6] 23 个球详情全部渲染完，出错 %d 个 %s" % [bad.size(), str(bad)])
+	print("[6] %d 个球详情全部遍历，出错 %d 个 %s" % [m.BALL_TYPES.size(), bad.size(), str(bad)])
 
 	quit(0 if bad.is_empty() else 1)

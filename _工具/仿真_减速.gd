@@ -25,9 +25,8 @@ var total := 0
 var main = null
 
 # ⚠ 允许「整个脚本不出现 rate_mult」的白名单。
-#   目前是空的 —— 14 颗球全都有按时间推进的行为，一个都不该豁免。
-#   真要有纯被动、没有任何计时器的球，再往这里加，并且写清为什么。
-const NO_TIMER_OK := []
+#   冰壶没有技能计时器；交接按物理接触触发，本体仍走基类减速、冻结。
+const NO_TIMER_OK := ["curling.gd"]
 
 
 func _check(cond: bool, label: String) -> void:

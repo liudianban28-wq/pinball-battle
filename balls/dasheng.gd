@@ -8,7 +8,7 @@ extends "res://ball_base.gd"
 #  · 蓄力：棒子【侧着】从身体左侧挥到右侧（不是俯视绕球心横转）。
 #  · 蓄满 / 扔出 / 落地：棒子【高速旋转】，带残影和旋风。
 #  · 棒子砸到人之后留在原地转圈，这段时间里范围内的敌人持续掉血、还被减速。
-#    **转圈的影响范围 = 棒子转动的半径（棒子长度的一半）**，不是另外拍脑袋定的数。
+#    **转圈的影响范围 = 棒子实际转动的半径（按场地边长缩放）**，不是另外拍脑袋定的数。
 #  · 扔出去的【同时】立刻开始下一轮蓄力 —— 所以场上可能同时有好几根棒子。
 #  · 亡语：受到致命攻击的当下变出 6 只毛猴从身上弹射而出，毛猴各有 5 滴血；
 #    【所有毛猴死光之后】大圣才算真正阵亡（本体当场 0 血但不结算）。
@@ -26,12 +26,13 @@ const STAFF_TEX := preload("res://特效/staff_golden.png")
 # ── 可调参数
 var charge_time := 2.2       # 蓄力多久扔一次
 var throw_speed := 980.0     # 扔出去的速度
-var staff_len := 150.0       # 棒子长度（也决定转圈的影响半径 = 一半）
+var staff_len := 150.0       # 手持、蓄力时的棒长
 var staff_thick := 18.0      # 棒子画出来多粗（素材本身很细长，得单独撑粗才看得清）
 var staff_r := 26.0          # 棒子的判定半径（飞行中碰到人就砸上）
 var staff_spin := 26.0       # 高速旋转：每秒转多少弧度
 var fly_max_time := 9.0      # 棒子最多飞多久（没人接就自己散了）
 var impact_damage := 6.0     # 砸到人的那一下伤害
+var spin_arena_ratio := 0.10 # 棒子转圈半径 / 场地边长
 var spin_time := 2.6         # 落地后原地转圈持续多久
 var spin_dps := 16.0         # 转圈时每秒伤害
 var spin_tick := 0.25        # 转圈伤害一跳的间隔
@@ -83,12 +84,13 @@ func param_defs() -> Array:
 	d.append_array([
 		{"key": "charge_time", "label": "蓄力 · 时长（秒）", "type": "num", "min": 0.2, "max": 10.0, "step": 0.1},
 		{"key": "throw_speed", "label": "扔出 · 速度", "type": "num", "min": 100.0, "max": 3000.0, "step": 20.0},
-		{"key": "staff_len", "label": "棒子 · 长度（转圈范围=一半）", "type": "num", "min": 20.0, "max": 400.0, "step": 2.0},
+		{"key": "staff_len", "label": "棒子 · 手持长度", "type": "num", "min": 20.0, "max": 400.0, "step": 2.0},
 		{"key": "staff_thick", "label": "棒子 · 画的粗细", "type": "num", "min": 2.0, "max": 120.0, "step": 1.0},
 		{"key": "staff_r", "label": "棒子 · 判定半径", "type": "num", "min": 4.0, "max": 120.0, "step": 1.0},
 		{"key": "staff_spin", "label": "棒子 · 高速旋转速度", "type": "num", "min": 0.0, "max": 90.0, "step": 0.5},
 		{"key": "fly_max_time", "label": "棒子 · 最长飞行（秒）", "type": "num", "min": 0.5, "max": 60.0, "step": 0.5},
 		{"key": "impact_damage", "label": "砸中 · 伤害", "type": "num", "min": 0.0, "max": 100.0, "step": 0.5},
+		{"key": "spin_arena_ratio", "label": "转圈 · 半径占场地边长（0.1 = 10%）", "type": "num", "min": 0.001, "max": 1.0, "step": 0.01},
 		{"key": "spin_time", "label": "转圈 · 持续（秒）", "type": "num", "min": 0.1, "max": 20.0, "step": 0.1},
 		{"key": "spin_dps", "label": "转圈 · 每秒伤害", "type": "num", "min": 0.0, "max": 200.0, "step": 0.5},
 		{"key": "spin_tick", "label": "转圈 · 跳伤间隔（秒）", "type": "num", "min": 0.05, "max": 2.0, "step": 0.05},
@@ -205,10 +207,11 @@ func _throw_dir() -> Vector2:
 
 # ── 棒子 ──────────────────────────────────────────────────────
 
-# 转圈的影响范围 = 棒子转动的半径（棒子长度的一半）。
+# 转圈的影响范围 = 棒子实际转动的半径（按场地边长缩放）。
 # 用户 2026-11-01 拍板：范围跟棍子转动的范围一样，不另设一个数。
 func spin_radius() -> float:
-	return maxf(staff_len, 4.0) * 0.5
+	var arena: Rect2 = world.ARENA if world != null else Rect2(0, 0, 820, 820)
+	return minf(arena.size.x, arena.size.y) * maxf(spin_arena_ratio, 0.001)
 
 
 # 亡语残躯没有碰撞体积（用户 2026-11-01 拍板）：
@@ -598,7 +601,7 @@ func _reset_xform(ci) -> void:
 
 # 画一根棒子（用素材）。center 是世界坐标，ang 是旋转角
 # len_k：透视缩短系数（只缩长度，不缩粗细 —— 棒子指向屏幕深处时是这样）
-func _draw_staff_tex(ci, center: Vector2, ang: float, alpha: float, len_k: float = 1.0) -> void:
+func _draw_staff_tex(ci, center: Vector2, ang: float, alpha: float, len_k: float = 1.0, length_override: float = 0.0) -> void:
 	if STAFF_TEX == null:
 		return
 	var ts: Vector2 = STAFF_TEX.get_size()
@@ -607,7 +610,8 @@ func _draw_staff_tex(ci, center: Vector2, ang: float, alpha: float, len_k: float
 	# 缩放只下在 transform 这一处；rect 给原始纹理尺寸。
 	# 长度和粗细分开算：素材本身是 21:1 的细长条，等比缩到 150 长只剩 7 像素粗，
 	# 残影一淡就彻底看不见了，所以粗细单独给一个世界单位下的值。
-	var sx: float = maxf(staff_len, 4.0) / ts.x * maxf(len_k, 0.05)
+	var stick_length := length_override if length_override > 0.0 else maxf(staff_len, 4.0)
+	var sx: float = stick_length / ts.x * maxf(len_k, 0.05)
 	var sy: float = maxf(staff_thick, 1.0) / ts.y
 	_xform(ci, center, ang, Vector2(sx, sy))
 	ci.draw_texture_rect(STAFF_TEX, Rect2(-ts * 0.5, ts), false,
@@ -678,8 +682,8 @@ func _draw_staff_spin(ci, center: Vector2, ang: float) -> void:
 	var R: float = spin_radius()
 	# 残影：沿圆周拖几道，越老越淡
 	for k in range(6, 0, -1):
-		_draw_staff_tex(ci, center, ang - float(k) * 0.30, 0.06 + 0.04 * float(6 - k))
-	_draw_staff_tex(ci, center, ang, 1.0)
+		_draw_staff_tex(ci, center, ang - float(k) * 0.30, 0.06 + 0.04 * float(6 - k), 1.0, R * 2.0)
+	_draw_staff_tex(ci, center, ang, 1.0, 1.0, R * 2.0)
 	# 旋风：淡淡的轨迹圈 + 两道扫过去的亮弧
 	ci.draw_arc(center, R, 0.0, TAU, 48, Color(1.0, 0.86, 0.52, 0.12), 2.0)
 	ci.draw_arc(center, R, ang, ang + 2.3, 26, Color(1.0, 0.90, 0.62, 0.40), 5.0)
@@ -704,7 +708,7 @@ func codex_points() -> Array:
 		"扔出去的瞬间立刻开始下一轮蓄力，场上可能同时有好几根棒子",
 		"棒子飞行中撞墙会弹，直到砸到人为止",
 		"砸到人 → 棒子留在原地转圈一段时间",
-		"转圈范围 = 棒子转动的半径（棒子长度的一半），范围内敌人持续掉血并被减速",
+		"转圈范围 = 棒子实际转动的半径（按场地边长缩放），范围内敌人持续掉血并被减速",
 		"亡语：受到致命攻击的当下变出 6 只毛猴，从身上向四周弹射而出",
 		"毛猴各有 5 滴血；所有毛猴死光之后，大圣才算真正阵亡",
 	]

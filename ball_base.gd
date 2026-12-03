@@ -231,6 +231,12 @@ var brittle_src = null
 var contacts_prev := {}
 var contacts_now := {}
 
+# 追尾只抑制本体接触伤害，不拦子类的技能回调。记录使用实例 ID，不持有其他球。
+var rear_contact_rounds := {}
+var suppress_body_contact := false
+var rear_contact_angle := 25.0
+var rear_contact_reset_gap := 24.0
+
 # 由 main 注入，用来回调伤害、取球列表
 var world = null
 
@@ -518,7 +524,7 @@ func on_wall_hit(axis: Vector2) -> void:
 func on_contact(other) -> void:
 	if other != null and other.get("is_pin_proxy") == true:
 		return
-	if contact_damage > 0.0 and world:
+	if not suppress_body_contact and contact_damage > 0.0 and world:
 		world.damage(other, contact_damage * contact_scale, self)
 
 
@@ -1018,6 +1024,8 @@ func param_defs() -> Array:
 		{"key": "mass", "label": "质量", "type": "num", "min": 1.0, "max": 5000.0, "step": 1.0},
 		{"key": "infinite_mass", "label": "质量无限大", "type": "bool"},
 		{"key": "contact_damage", "label": "本体碰撞伤害", "type": "num", "min": 0.0, "max": 200.0, "step": 0.1},
+		{"key": "rear_contact_angle", "label": "追尾判定角度（0 = 关闭）", "group": "碰撞", "type": "num", "min": 0.0, "max": 60.0, "step": 1.0},
+		{"key": "rear_contact_reset_gap", "label": "重新计伤所需球面间距", "group": "碰撞", "type": "num", "min": 0.0, "max": 200.0, "step": 1.0},
 		{"key": "invulnerable", "label": "免疫所有伤害", "type": "bool"},
 	]
 

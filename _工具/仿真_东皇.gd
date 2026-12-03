@@ -64,9 +64,7 @@ func _tick(dt: float) -> void:
 			b.contacts_now = {}
 			b.update(dt)
 			main._hold_speed(b)
-	for i in range(main.balls.size()):
-		for j in range(i + 1, main.balls.size()):
-			main._collide(main.balls[i], main.balls[j])
+	main._solve_ball_contacts()
 	for b in main.balls:
 		b.contacts_prev = b.contacts_now
 

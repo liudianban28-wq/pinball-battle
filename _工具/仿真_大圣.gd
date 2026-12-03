@@ -133,7 +133,8 @@ func _run() -> void:
 	d.impact_damage = 6.0
 	d.spin_time = 2.0
 	d.spin_dps = 12.0
-	d.staff_len = 360.0     # 转圈影响范围 = 棒子长度的一半 = 180
+	d.staff_len = 360.0     # 手持棒长不再影响扔出后的转圈半径
+	d.spin_arena_ratio = 0.1
 	d.spin_tick = 0.25
 	d.spin_slow_cut = 0.3
 	d.spin_slow_dur = 1.0
@@ -159,8 +160,15 @@ func _run() -> void:
 
 	# ═══════════ ④ 转圈：持续掉血 + 被减速 ═══════════
 	print("\n[4] 转圈的持续伤害与减速")
-	_check(absf(d.spin_radius() - d.staff_len * 0.5) < 0.001,
-		"转圈影响范围 = 棒子长度的一半（%.1f）" % d.spin_radius())
+	var original_arena: Rect2 = main.ARENA
+	for side in [560.0, 820.0, 1400.0, 1130.0]:
+		main.ARENA = Rect2(Vector2.ZERO, Vector2.ONE * side)
+		_check(absf(d.spin_radius() - side * 0.1) < 0.001,
+			"场地 %.0f 的转圈半径 = %.0f（边长的 10%%）" % [side, d.spin_radius()])
+	d.spin_arena_ratio = 0.2
+	_check(absf(d.spin_radius() - 226.0) < 0.001, "调到 20%% 后，自定义场地半径同步改变")
+	d.spin_arena_ratio = 0.1
+	main.ARENA = original_arena
 	var hp_before: float = foe.hp
 	_step([d, foe], 1.0)
 	_check(foe.hp < hp_before, "转圈期间敌人持续掉血（%.3f → %.3f）" % [hp_before, foe.hp])
