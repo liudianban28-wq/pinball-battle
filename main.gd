@@ -981,6 +981,34 @@ func build_match() -> Array:
 	return list
 
 
+# ── 随包附带的作者数值 ──
+# 首次运行（用户目录还没有 roster.json）时，把 默认数值.gd 里那套调好的参数
+# 灌进默认阵容，让别人开箱就是作者手感，而不是代码写死的初始值。
+#   ⚠ 只挂在「读不到存档」这一条路上。玩家自己有存档时一行都不碰。
+#   ⚠⚠ 2026-12-03 用户立规：以后不管更新成什么样，别人下载打开后
+#      用到的数值必须是作者调过的那一套 → 每次发版都要重新生成 默认数值.gd。
+const AUTHOR_DEFAULTS := preload("res://默认数值.gd")
+
+func _apply_author_defaults() -> void:
+	for b in balls:
+		var scr = b.get_script()
+		if scr is Script:
+			var tpl: Dictionary = AUTHOR_DEFAULTS.TEMPLATES.get(scr.resource_path, {})
+			if not tpl.is_empty():
+				_apply_saved(b, tpl)
+		# apply_saved_params 只写 max_hp，当前血量得跟着一起抬
+		b.hp = b.max_hp
+
+	# 模板库也铺上：之后在球库里加新球，照抄的是这套数值而不是代码默认值
+	templates = AUTHOR_DEFAULTS.TEMPLATES.duplicate(true)
+
+	# 作者当前设置是「不限时」= 0，也照原样带上（0 是合法值，不能当"没设置"跳过）
+	time_limit = AUTHOR_DEFAULTS.TIME_LIMIT
+	arena_side = clampf(AUTHOR_DEFAULTS.ARENA_SIDE, ARENA_MIN, ARENA_MAX)
+	arena_custom = AUTHOR_DEFAULTS.ARENA_CUSTOM
+	ARENA = Rect2(Vector2.ZERO, Vector2(arena_side, arena_side))
+
+
 # 开战前把打过的痕迹清掉，血量回到配置值
 func _restore_roster() -> void:
 	contact_props.clear()
@@ -1323,6 +1351,9 @@ func _open_setup() -> void:
 	if balls.is_empty():
 		if not _load_roster():
 			balls = build_match()
+			# ⚠ 首次运行也必须套作者数值 —— 用户 2026-12-03 立规：
+			#   别人下载打开后用的必须是我调过的那一套，不是代码写死的初始值。
+			_apply_author_defaults()
 
 	_new_ui()
 	_expand_ui(true)

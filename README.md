@@ -27,10 +27,10 @@ Get-FileHash .\PinballBattle_v1.1.0.exe -Algorithm SHA256
 应该得到：
 
 ```
-c975ab9f49e0f9f45136de547c2ef2a7e7e7fe45c3774f4259ce44129d740104
+d243d2df34994cb736fe7b51fb64ca8190e7c47c247b7bc056e729182efc0524
 ```
 
-文件大小 `125,620,784` 字节（120 MB）。对不上就是没下完，重下。
+文件大小 `125,641,384` 字节（120 MB）。对不上就是没下完，重下。
 
 > **为什么 exe 不在仓库里？** 它 120 MB，超过 GitHub 单文件 100 MB 的硬上限，push 会被直接拒收。所以 exe 只挂 Release 附件。
 
