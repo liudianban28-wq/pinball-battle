@@ -199,10 +199,10 @@ func _turn_aim(dt: float) -> void:
 #   ⚠ `_volley_open = false` 必须一起做：命中率统计的窗口是按「一轮连喷」开合的，
 #     半路掐断不关窗，这一轮就会被记成「发起了一堆、一发没中」
 func interrupt_skill() -> void:
+	# ⚠ 冷却冻住不重置（用户 2026-12-03：沉默只堵「不能放」，不清空读秒）
 	burst_left = 0
 	_volley_open = false
 	pellets.clear()
-	cool_t = maxf(fire_interval, 0.05)
 
 
 # 打一喷：pellet_count 颗按扇面均匀铺开

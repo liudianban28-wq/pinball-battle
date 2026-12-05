@@ -252,7 +252,6 @@ func interrupt_skill() -> void:
 	linger.clear()          # 已经走出去还挂着加成的人，一起清掉
 	aim_tgt = null
 	pulse_t = 0.0
-	sigil_t = 0.0
 
 
 func update(dt: float) -> void:

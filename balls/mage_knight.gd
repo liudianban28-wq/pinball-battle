@@ -227,7 +227,10 @@ func update(dt: float) -> void:
 	# ⚠ 动作频率受冰霜影响：被初雪叠了层就慢一拍，跟别的球一个口径
 	var rt: float = rate_mult()
 
-	cd_t = maxf(0.0, cd_t - dt * rt)
+	# ⚠ cd_t 在封技期间【冻住】（用户 2026-12-03）：以前沉默照样往下读，
+	#   解封瞬间就可能直接出手。屏障/火花/动画计时不冻，那是已经生效的东西。
+	if not skill_blocked():
+		cd_t = maxf(0.0, cd_t - dt * rt)
 	barrier_t = maxf(0.0, barrier_t - dt)
 	spark_gate = maxf(0.0, spark_gate - dt)
 	_update_sparks(dt)

@@ -603,9 +603,10 @@ func interrupt_skill() -> void:
 	if _rainbow_fx != null and is_instance_valid(_rainbow_fx):
 		_rainbow_fx.stop()
 	_ult_dmg_left = 0.0
-	ult_cd_t = maxf(ult_cd, 0.0)          # 演出被打断，5 秒从头算
-	beam_cd_t = maxf(beam_cd, 0.2)
-	rainbow_cd_t = maxf(rainbow_cd, 0.5)
+	# ⚠ 三个冷却【一律不重置】（用户 2026-12-03）：封技只让技能暂时放不出去，
+	#   读秒原地冻住，解封后接着原来的进度走。
+	#   以前这里把 ultr_cd / beam_cd / rainbow_cd 全写回满值 —— 打一发暗丝
+	#   就能让光矢多等 3.6 秒、彩虹多等一大截，等于沉默额外罚了一整个 cd。
 
 
 # ═══════════════════════════════════════════════════════════════

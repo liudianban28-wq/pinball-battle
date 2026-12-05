@@ -943,7 +943,7 @@ func ammo_list() -> Array:
 func interrupt_skill() -> void:
 	_shots.clear()
 	_ember.clear()
-	_wave_cd = maxf(wave_gap_a, 0.2)
+	# ⚠ _wave_cd 不重置（用户 2026-12-03）：封技只冻住读秒，解封接着读
 	_burst_t = 0.0                 # 被封技就当场收招，别继续下火雨
 
 

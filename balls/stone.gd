@@ -154,7 +154,11 @@ func _burst() -> void:
 	# 被压制：不许甩。
 	#   ⚠ 压制会把它钉住 → `_wanted_speed()` 变 0 → 「刚停下那一瞬」成立，
 	#     不拦这一句的话，压制反而成了它的开火开关（2026-11-07 用户要的就是这个不许）
+	#   ⚠⚠ 但「回到满速、重新减速」这一步必须照样走（2026-12-05 修 bug）：
+	#     以前这里直接 return，slow_t 就停在末尾、run_speed 卡死在 0。
+	#     _burst 是唯一的重启点 → 被沉默一下就【永久站死】，解封了也再滚不起来
 	if skill_blocked():
+		_restart_roll()
 		return
 	burst_count += 1
 	burst_flash = 1.0
@@ -176,15 +180,21 @@ func _burst() -> void:
 		})
 
 	# 放完立刻回到满速，重新走一遍减速
+	_restart_roll()
+
+	if world != null and world.trace:
+		print("[stone] 停住 → 甩 %d 块石头（第%d轮）伤害×%.2f" % [n, burst_count, dmg_scale()])
+
+
+# 「回到满速、重新减速」：正常甩完一轮要走，被沉默拦下时也必须走。
+# 少了这一句它就再也动不了 —— 减速这块只有一个出口，就是这里
+func _restart_roll() -> void:
 	slow_t = 0.0
 	run_speed = travel_speed
 	if vel.length() > 0.001:
 		vel = vel.normalized() * travel_speed
 	else:
 		vel = Vector2.RIGHT.rotated(randf() * TAU) * travel_speed
-
-	if world != null and world.trace:
-		print("[stone] 停住 → 甩 %d 块石头（第%d轮）伤害×%.2f" % [n, burst_count, dmg_scale()])
 
 
 # 一块石头砸到了人：记到它所属的那一轮头上（同一块石头只会砸中一次，砸完就没了）

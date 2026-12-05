@@ -9,6 +9,10 @@ extends Node2D
 
 const VIEW_SIZE := Vector2(1080, 1920)   # 版面设计尺寸（9:16，抖音竖屏）
 
+# UI 视觉令牌 + 板体/角标工厂（规范见 _工具/设计规范_视觉.md）
+#   ⚠ 所有界面颜色只能从 UIS 取，不许就地写死 hex
+const UIS := preload("res://ui_style.gd")
+
 # 场地是正方形，边长可以自己设。ARENA 永远从 (0,0) 开始，
 # 屏幕上放哪儿由 world_off / arena_screen 决定，这样换大小不用改任何碰撞代码
 const ARENA_MIN := 400.0
@@ -27,6 +31,7 @@ var page_wide := false            # 名单页铺满整个窗口（参数页/图�
 var wide := false                 # 是否宽屏布局（全屏一般就是）
 var codex_page = null             # 当前图鉴页对象（codex.gd 的实例）。main 得攥着它，
                                   # 不然 RefCounted 没人引用就被回收，按钮回调全变野指针
+var rogue_page = null             # 当前肉鸽页对象（rogue.gd 的实例）。同上，得攥着
 var world_zoom := 1.0             # 场地的绘制缩放（不影响物理）
 var world_off := Vector2.ZERO     # 场地的绘制偏移
 var arena_screen := Rect2()       # 场地在屏幕上的位置
@@ -213,6 +218,8 @@ func spawn_minion(m) -> void:
 
 # 无血量、不可索敌的场上道具，不和参赛球共用碰撞或存档列表。
 var contact_props: Array = []
+const MIMIC := preload("res://entities/mimic.gd")
+var mimic := MIMIC.new()
 
 var state := "setup"
 var winner_name := ""
@@ -294,6 +301,7 @@ const BALL_TYPES := [
 	preload("res://balls/elf.gd"),
 	preload("res://balls/trident.gd"),
 	preload("res://balls/curling.gd"),
+	preload("res://balls/magician.gd"),
 ]
 
 # 2026-11-26 用户：「把芙芙球移除球库吧，但是在代码里留着」
@@ -1011,6 +1019,7 @@ func _apply_author_defaults() -> void:
 
 # 开战前把打过的痕迹清掉，血量回到配置值
 func _restore_roster() -> void:
+	mimic.finish(self)
 	contact_props.clear()
 	# ⚠ 上一局留下的毛猴（大圣亡语分身）先清掉。
 	#   它们只是场上实体，不是参赛者 —— 下一局不该带着它们，更不该被「复活」。
@@ -1121,9 +1130,15 @@ func _backup_path() -> String:
 
 
 func _save_roster() -> void:
+	# ⚠⚠ 肉鸽战斗里【绝对不许】写名单（2026-12-05 用户明确要求数据隔离）
+	#   肉鸽的玩家球和敌人是临时造出来的，这时候写盘会把名单、甚至 templates
+	#   （玩家调了半天的数值）一起冲掉。这条闸门比任何优化都重要
+	if rogue_mode:
+		return
 	# 球被删光了也要写，写空表；下次读不到有效名单就用默认阵容
 	var out: Array = []
-	for b in balls:
+	for active in balls:
+		var b = mimic.identity(active)
 		# ⚠ 毛猴（大圣的亡语分身）不进存档：它只是大圣的一部分，
 		#   不该出现在名单里
 		if b.is_minion:
@@ -1346,6 +1361,14 @@ func _open_setup() -> void:
 	floats.clear()
 	_close_result()
 	_remove_exit_btn()
+
+	# ⚠ 从肉鸽战斗退回来：balls 里装的是临时造的玩家球和敌人，
+	#   不清掉的话名单页会把敌人当成你的球摆出来，下一次动任何东西就会写进存档
+	if rogue_mode:
+		rogue_mode = false
+		rogue_player = null
+		balls = []          # 逼下面那条分支重新读 roster.json
+
 	_restore_roster()
 
 	if balls.is_empty():
@@ -1359,140 +1382,202 @@ func _open_setup() -> void:
 	_expand_ui(true)
 
 	var margin := _page_margin(44)
-	var page := HBoxContainer.new()
-	page.add_theme_constant_override("separation", 26)
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 18)
 	margin.add_child(page)
 
-	# ══ 左栏：球库。点图标上场，按住拖到右边也行 ══
-	page.add_child(_ball_library())
-
-	# ══ 右栏：场上名单 + 对局设置 ══
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 18)
-	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_child(root)
-
-	# 右栏整块都能接住从左边拖过来的球：拖到列表上、拖到空白处都算上场
-	root.set_drag_forwarding(Callable(),
-		func(_at: Vector2, data) -> bool: return _is_ball_drag(data),
-		func(_at: Vector2, data) -> void: _on_drop_ball(data))
-
-	# ── 标题
+	# ══ 页头（全宽）══
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 20)
-	root.add_child(head)
+	page.add_child(head)
 
-	var t := _label("弹球对战", 58, Color("#f3f6f1"))
+	var t := _label("弹球对战", UIS.FS_HERO, UIS.T1)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head.add_child(t)
 
-	var hint := _label("点名单里的球调参数", 24, Color("#7b8689"))
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head.add_child(hint)
+	if wide:
+		var hint := _label("点名单里的球调参数", UIS.FS_LABEL, UIS.T3)
+		hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		head.add_child(hint)
 
-	var bk := _ghost_btn("图 鉴", 24)
+	var bk := _ghost_btn("图 鉴", 22)
 	bk.custom_minimum_size = Vector2(140, 64)
 	bk.pressed.connect(_open_codex)
 	head.add_child(bk)
 
-	root.add_child(_line())
+	var rg := _ghost_btn("肉 鸽", 22)
+	rg.custom_minimum_size = Vector2(140, 64)
+	rg.add_theme_color_override("font_color", UIS.ACC)
+	rg.pressed.connect(_open_rogue)
+	head.add_child(rg)
 
-	# ── 球列表
+	page.add_child(_line())
+
+	# ══ 主体：宽屏三栏 / 竖屏单列流 ══
+	#   ⚠ 竖屏不能再有 300 宽的左栏 —— 1080 被吃掉三成，设置区必然溢出
+	var body: BoxContainer
+	if wide:
+		body = HBoxContainer.new()
+		body.add_theme_constant_override("separation", 24)
+	else:
+		body = VBoxContainer.new()
+		body.add_theme_constant_override("separation", 16)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(body)
+
+	if wide:
+		body.add_child(_ball_library())
+	else:
+		body.add_child(_ball_strip())
+
+	# ── 中栏：上场名单 + 阵容分析
+	var mid := VBoxContainer.new()
+	mid.add_theme_constant_override("separation", 16)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(mid)
+
+	# 中栏整块都能接住从左边拖过来的球：拖到列表上、拖到空白处都算上场
+	mid.set_drag_forwarding(Callable(),
+		func(_at: Vector2, data) -> bool: return _is_ball_drag(data),
+		func(_at: Vector2, data) -> void: _on_drop_ball(data))
+
 	var scroll := _register_scroll(ScrollContainer.new())
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(scroll)
+	# ⚠ 高度按名单条数封顶（最多 6 行），剩下的竖向空间留给下面的阵容分析板。
+	#   以前这里是 EXPAND_FILL：名单短的时候把整块空间都吃了，
+	#   中间留出一大块死黑，分析板被顶到最下面
+	scroll.size_flags_vertical = Control.SIZE_FILL
+	scroll.custom_minimum_size = Vector2(0, clampf(float(balls.size()) * 134.0 + 16.0, 240.0, 760.0))
+	# ⚠ 横向必须允许滚动：行内有一堆定宽标签，不让横滚的话
+	#   它会把自己的最小宽度顶到父容器上，把左右两栏一起压扁
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	mid.add_child(scroll)
 
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 14)
+	list.add_theme_constant_override("separation", 12)
 	scroll.add_child(list)
 
 	if balls.is_empty():
-		list.add_child(_label("还没有球，从左边的球库拖一个进来", 26, Color("#7b8689")))
+		# ⚠ 空态不许写方位词（体验规范 §9.8）：这个函数宽屏/竖屏共用，
+		#   宽屏球库在左、竖屏球库在上，写死「上边」会有一边指错
+		# ⚠ 字色下限 T2：这里没圆、没底、没按钮，颜色是唯一信息载体，
+		#   降到 T3/T4 就从「这里还没有内容」变成「有内容但你不能碰」
+		var empty := _label("名单是空的。点球库里任意一颗球，它就会上场。",
+				UIS.FS_BODY, UIS.T2)
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		list.add_child(empty)
 	for i in balls.size():
 		list.add_child(_ball_row(i))
 
-	# ── 对局时长
-	var trow := HBoxContainer.new()
-	trow.add_theme_constant_override("separation", 14)
-	root.add_child(trow)
+	# 阵容分析板：接住名单下面那块半屏死黑（体验规范 §3.1 · P0）
+	mid.add_child(_lineup_board())
 
-	var tl := _label("时长", 24, Color("#7b8689"))
-	tl.custom_minimum_size = Vector2(76, 0)
-	tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	trow.add_child(tl)
+	# 板子下面留一段可伸缩的空白：这里露的是页面背景（淡网格 + 光晕），
+	# 比把卡片硬撑到整块屏高、里面空一片要好看
+	var tail := Control.new()
+	tail.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid.add_child(tail)
 
+	# ── 右栏 / 底部：对局设置 + 开战
+	body.add_child(_setup_settings_column())
+
+
+# 竖屏用的球库横条：25 颗横着滚，比吃掉 300px 宽的左栏划算
+func _ball_strip() -> Control:
+	var s := ScrollContainer.new()
+	_register_scroll(s)
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	s.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.custom_minimum_size = Vector2(0, 168)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	s.add_child(row)
+	for pool in [BALL_GROUP_SPECIAL, BALL_GROUP_ELITE]:
+		for type in BALL_TYPES:
+			if _ball_group_of(type) != pool:
+				continue
+			row.add_child(_lib_cell(type))
+	return s
+
+
+# ═══════════════════════════════════════════════════════════════
+#  设置栏：时长 / 场地 / 种子 / 开战
+#  宽屏是右侧 400 竖栏（开战贴底），竖屏是全宽一组（开战在最下）
+#  ⚠ 标签独立成行、选项进 Grid —— 旧版「76px 标签 + 5 个按钮横排」
+#    最小宽度就要 596，一进 1080 宽必然溢出
+# ═══════════════════════════════════════════════════════════════
+
+func _setup_settings_column() -> Control:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	if wide:
+		# ⚠ 宽度按视口比例取，不写死。实际画布常常是 3400+ 宽（窗口按高度铺满），
+		#   写死 400 只占 12%，看着像一条窄缝
+		col.custom_minimum_size = Vector2(clampf(view_size.x * 0.20, 380.0, 560.0), 0)
+
+	# ── 时长
+	col.add_child(_label("时长", UIS.FS_LABEL, UIS.T3))
+	var tg := GridContainer.new()
+	tg.columns = 3 if wide else 5
+	tg.add_theme_constant_override("h_separation", 8)
+	tg.add_theme_constant_override("v_separation", 8)
+	col.add_child(tg)
 	for v in TIME_CHOICES:
 		var sel: bool = (v <= 0.0 and time_limit <= 0.0) or (v > 0.0 and is_equal_approx(v, time_limit))
-		var tb := _ghost_btn("不限" if v <= 0.0 else "%d 秒" % int(v), 24)
-		tb.custom_minimum_size = Vector2(0, 76)
+		var tb := _ghost_btn("不限" if v <= 0.0 else "%d 秒" % int(v), 22)
+		tb.custom_minimum_size = Vector2(108, 64)
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if sel:
-			tb.add_theme_color_override("font_color", Color(0.078, 0.102, 0.039, 1.0))
-			tb.add_theme_color_override("font_hover_color", Color(0.078, 0.102, 0.039, 1.0))
-			tb.add_theme_stylebox_override("normal", _row_style(Color("#d8f04a")))
-			tb.add_theme_stylebox_override("hover", _row_style(Color("#e6ff5c")))
-			tb.add_theme_stylebox_override("pressed", _row_style(Color("#b8cc3a")))
-		else:
-			tb.add_theme_color_override("font_color", Color("#8e999b"))
+		_sel_look(tb, sel)
 		tb.pressed.connect(_on_pick_time.bind(v))
-		trow.add_child(tb)
+		tg.add_child(tb)
 
-	# ── 场地大小
-	var srow := HBoxContainer.new()
-	srow.add_theme_constant_override("separation", 14)
-	root.add_child(srow)
-
-	var sd := _label("场地", 24, Color("#7b8689"))
-	sd.custom_minimum_size = Vector2(76, 0)
-	sd.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	srow.add_child(sd)
-
+	# ── 场地
+	col.add_child(_label("场地", UIS.FS_LABEL, UIS.T3))
+	var sg := GridContainer.new()
+	sg.columns = 2 if wide else 4
+	sg.add_theme_constant_override("h_separation", 8)
+	sg.add_theme_constant_override("v_separation", 8)
+	col.add_child(sg)
 	for i in ARENA_PRESETS.size():
 		var pv: float = ARENA_PRESETS[i]
 		var psel: bool = (not arena_custom) and is_equal_approx(pv, arena_side)
-		var pb := _ghost_btn("%s %d" % [ARENA_PRESET_NAMES[i], int(pv)], 24)
-		pb.custom_minimum_size = Vector2(0, 76)
+		var pb := _ghost_btn("%s %d" % [ARENA_PRESET_NAMES[i], int(pv)], 22)
+		pb.custom_minimum_size = Vector2(150, 64)
 		pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_sel_look(pb, psel)
 		pb.pressed.connect(_set_arena.bind(pv, false))
-		srow.add_child(pb)
+		sg.add_child(pb)
 
-	var cbtn := _ghost_btn("自定义" if not arena_custom else "自定义 %d" % int(arena_side), 24)
-	cbtn.custom_minimum_size = Vector2(0, 76)
+	var cbtn := _ghost_btn("自定义" if not arena_custom else "自定义 %d" % int(arena_side), 22)
+	cbtn.custom_minimum_size = Vector2(150, 64)
 	cbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sel_look(cbtn, arena_custom)
 	cbtn.pressed.connect(_set_arena.bind(arena_side, true))
-	srow.add_child(cbtn)
+	sg.add_child(cbtn)
 
 	# 自定义档才摆输入条，省得平时占一行
 	if arena_custom:
-		root.add_child(_arena_field())
+		col.add_child(_arena_field())
 
 	# ── 对局种子：填了同一颗种子 + 同一份名单，对局过程/结果就按同一条路走
-	var seedrow := HBoxContainer.new()
-	seedrow.add_theme_constant_override("separation", 14)
-	root.add_child(seedrow)
-
-	var sl := _label("种子", 24, Color("#7b8689"))
-	sl.custom_minimum_size = Vector2(76, 0)
-	sl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	seedrow.add_child(sl)
+	col.add_child(_label("种子", UIS.FS_LABEL, UIS.T3))
 
 	seed_input = LineEdit.new()
 	seed_input.placeholder_text = "留空 = 每局随机（结算页会给种子码）"
-	seed_input.custom_minimum_size = Vector2(0, 76)
+	seed_input.custom_minimum_size = Vector2(0, 64)
 	seed_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	seed_input.add_theme_font_override("font", font)
-	seed_input.add_theme_font_size_override("font_size", 26)
+	seed_input.add_theme_font_size_override("font_size", 22)
+	seed_input.add_theme_stylebox_override("normal", _field_style(UIS.BG_INSET))
+	seed_input.add_theme_stylebox_override("focus", _field_style(UIS.BG_INSET))
 	# 输入实时解析成 next_seed：填了合法正整数 → 下一局用它；清空/乱填 → 回到随机。
 	# ⚠ 别把解析放到 start_battle —— 那会把程序里设好的 next_seed 冲掉
 	seed_input.text_changed.connect(func(t: String) -> void:
 		var txt: String = t.strip_edges()
 		next_seed = int(txt) if (txt != "" and txt.is_valid_int() and int(txt) > 0) else -1)
-	seedrow.add_child(seed_input)
+	col.add_child(seed_input)
 
 	# 所有球都在同一队时提醒一句：同队不掉血，这种局只能靠时长收场
 	var pl_all := players()
@@ -1507,27 +1592,32 @@ func _open_setup() -> void:
 				sides[b] = true
 		if any_team and sides.size() <= 1:
 			var wl := _label("所有球都在同一队：互相打不掉血，只有设了时长才会结束",
-				22, Color("#d8f04a"))
+					UIS.FS_LABEL, UIS.WARN)
 			wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			root.add_child(wl)
+			col.add_child(wl)
+
+	var sp := Control.new()
+	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(sp)
 
 	# ── 开战
-	var go := _solid_btn("开　战", 42)
-	go.custom_minimum_size = Vector2(0, 96)
+	var go := _solid_btn("开　战", 36)
+	go.custom_minimum_size = Vector2(0, 84)
 	if balls.size() < 2:
 		go.disabled = true
 		go.text = "球库还是空的，先拖一个球进来" if balls.is_empty() else "至少要 2 个球"
-		# 整个按钮一起灰下去。只改字色的话红底还在，看着像还能点
-		var dead := _row_style(Color("#2c3538"))
+		# 整个按钮一起灰下去。只改字色的话板体还在，看着像还能点
+		var dead: StyleBoxFlat = UIS.plate(UIS.BG_CARD, UIS.R_M, Color("#ffffff", 0.04), 0.0, Vector2.ZERO)
 		go.add_theme_stylebox_override("normal", dead)
 		go.add_theme_stylebox_override("hover", dead)
 		go.add_theme_stylebox_override("pressed", dead)
 		go.add_theme_stylebox_override("disabled", dead)
-		go.add_theme_color_override("font_color", Color("#7b8689"))
-		go.add_theme_color_override("font_disabled_color", Color("#7b8689"))
+		go.add_theme_color_override("font_color", UIS.T4)
+		go.add_theme_color_override("font_disabled_color", UIS.T4)
 	else:
 		go.pressed.connect(start_battle)
-	root.add_child(go)
+	col.add_child(go)
+	return col
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -1573,10 +1663,10 @@ func _ball_cat(parent: Control, title: String) -> VBoxContainer:
 	head.add_theme_color_override("font_color", Color("#d8f04a"))
 	head.add_theme_color_override("font_hover_color", Color("#d8f04a"))
 	head.add_theme_color_override("font_pressed_color", Color("#d8f04a"))
-	head.add_theme_stylebox_override("normal", _field_style(Color("#1c2225")))
-	head.add_theme_stylebox_override("hover", _field_style(Color("#2c3538")))
-	head.add_theme_stylebox_override("pressed", _field_style(Color("#161b1e")))
-	head.add_theme_stylebox_override("focus", _field_style(Color("#1c2225")))
+	head.add_theme_stylebox_override("normal", _field_style(UIS.BG_CARD, UIS.L_EDGE))
+	head.add_theme_stylebox_override("hover", _field_style(UIS.BG_CARD_HI, UIS.ACC_SOFT))
+	head.add_theme_stylebox_override("pressed", _field_style(UIS.BG_RAISE, UIS.L_EDGE))
+	head.add_theme_stylebox_override("focus", _field_style(UIS.BG_CARD, UIS.ACC))
 	holder.add_child(head)
 
 	var body := VBoxContainer.new()
@@ -1601,25 +1691,24 @@ func _ball_cat(parent: Control, title: String) -> VBoxContainer:
 
 func _ball_library() -> Control:
 	var panel := PanelContainer.new()
-	var ps := StyleBoxFlat.new()
-	ps.bg_color = Color("#161b1e")
-	ps.set_corner_radius_all(12)
-	panel.add_theme_stylebox_override("panel", ps)
-	panel.custom_minimum_size = Vector2(300, 0)
+	panel.add_theme_stylebox_override("panel", UIS.plate(UIS.BG_RAISE, UIS.R_XL, UIS.L_EDGE, 16.0, Vector2(0, 6)))
+	UIS.decorate(panel, Color(1, 1, 1, 0.16), 14.0)
+	# ⚠ 宽度按视口比例取：实际画布常常 3400+ 宽，写死 300 只占 9%
+	panel.custom_minimum_size = Vector2(clampf(view_size.x * 0.245, 380.0, 560.0), 0)
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 	var pad := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
-		pad.add_theme_constant_override("margin_" + side, 18)
+		pad.add_theme_constant_override("margin_" + side, 20)
 	panel.add_child(pad)
 
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 12)
 	pad.add_child(col)
 
-	col.add_child(_label("球 库", 30, Color("#f3f6f1")))
+	col.add_child(_label("球 库", UIS.FS_TITLE, UIS.T1))
 
-	var hint := _label("点一下上场　拖到右边也行", 19, Color("#6b6b76"))
+	var hint := _label("点一下上场　拖到右边也行", UIS.FS_UNIT, UIS.T4)
 	hint.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	col.add_child(hint)
 
@@ -1639,9 +1728,9 @@ func _ball_library() -> Control:
 	for gname in [BALL_GROUP_SPECIAL, BALL_GROUP_ELITE]:
 		var body := _ball_cat(host, gname)
 		var grid := GridContainer.new()
-		grid.columns = 2
-		grid.add_theme_constant_override("h_separation", 8)
-		grid.add_theme_constant_override("v_separation", 16)
+		grid.columns = 3
+		grid.add_theme_constant_override("h_separation", 6)
+		grid.add_theme_constant_override("v_separation", 14)
 		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		body.add_child(grid)
 		for s in BALL_TYPES:
@@ -1678,7 +1767,7 @@ const MAMBA_ICON_PALETTE := {
 const MAMBA_ICON_PLATE_CH := "1"   # 哪个色号算「号码牌」：号码按它的包围盒居中和缩放
 const MAMBA_ICON_NUMBER := "24"
 const MAMBA_ICON_NUM_DY := 1.6     # 号码相对牌子往下挪多少格（用户要它压到金色区上）
-const MAMBA_ICON_LIGHT := Color("#f3f6f1")
+const MAMBA_ICON_LIGHT := Color("#f4f8f7")
 const MAMBA_ICON_INK := Color("#2b1a3a")
 
 
@@ -1821,7 +1910,10 @@ func _draw_ball_icon(c: Control, b) -> void:
 	var side: float = minf(c.size.x, c.size.y)
 	if b == null or side < 16.0:
 		return
-	var s: float = maxf((side * 0.5 - maxf(side * 0.04, 3.0)) / maxf(float(b.radius), 1.0), 0.0001)
+	var margin: float = 1.0
+	if b.has_method("icon_margin"):
+		margin = maxf(float(b.icon_margin()), 1.0)
+	var s: float = maxf((side * 0.5 - maxf(side * 0.04, 3.0)) / maxf(float(b.radius) * margin, 1.0), 0.0001)
 	var ctr := Vector2(c.size.x, c.size.y) * 0.5
 	c.draw_set_transform(ctr - b.pos * s, 0.0, Vector2(s, s))
 	if b.has_custom_body():
@@ -1840,6 +1932,43 @@ func _draw_ball_icon(c: Control, b) -> void:
 			b.icon_xf = Transform2D(0.0, Vector2(s, s), 0.0, ctr - b.pos * s)
 		b.draw_icon(c)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# 这颗球在名单里出现了几份、第一份是哪一队（球库格子右上角那个点用）
+#   n == 0 → 没上场，不画点
+#   n == 1 → 点里写队伍号；队号 0 写「·」
+#   n >  1 → 点里写份数（同一颗球可以上好几份，这时队号一个点表达不了）
+func _lib_meta(s) -> Dictionary:
+	var n := 0
+	var team := 0
+	var path: String = String(s.resource_path)
+	for b in balls:
+		var sc: Script = b.get_script()
+		if sc != null and String(sc.resource_path) == path:
+			n += 1
+			if n == 1:
+				team = int(b.team)
+	return {"n": n, "team": team}
+
+
+# 已上场圆点：28 直径 + 2px 底色外圈
+#   ⚠ 外圈必须画。不画的话 28px 圆点贴在 124 的球图标上会糊成一坨，
+#     分不清是「标记」还是「这颗球有第二个颜色」
+func _draw_field_badge(c: Control, team: int, n: int) -> void:
+	var d := 28.0
+	var ctr := Vector2(c.size.x - d * 0.5 - 8.0, d * 0.5 + 8.0)
+	c.draw_circle(ctr, d * 0.5 + 2.0, UIS.BG_RAISE)
+	c.draw_circle(ctr, d * 0.5, UIS.team_color(team) if team > 0 else UIS.T3)
+
+	var txt := str(n) if n > 1 else str(team)
+	if n == 1 and team == 0:
+		txt = "·"
+	var fs := 18
+	var f: Font = ThemeDB.fallback_font
+	var ts: Vector2 = f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+	# 队伍色都是亮的（#4fd0e6 / #f0b45a / #b98cf0 / 灰），所以字用深墨
+	c.draw_string(f, ctr + Vector2(-ts.x * 0.5, f.get_ascent(fs) * 0.5 - 1.0), txt,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#08110c"))
 
 
 func _lib_cell(s) -> Control:
@@ -1876,6 +2005,21 @@ func _lib_cell(s) -> Control:
 	_paint_ball_icon(art, tmp)
 	icon.add_child(art)
 
+	# ── 已上场标记（2026-12-05 用户拍板换方案）
+	#   旧方案是给格子加 10% 荧光描边，实测对比度 1.30:1 —— 等于没画。
+	#   现在改双通道：28×28 队伍色圆点（内含队伍号/份数）+ 名字降一级。
+	#   色弱也分得清，而且不跟荧光强调色抢。
+	var meta: Dictionary = _lib_meta(s)
+	var on_field: bool = int(meta["n"]) > 0
+	if on_field:
+		var badge := Control.new()
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var bteam: int = int(meta["team"])
+		var bcount: int = int(meta["n"])
+		badge.draw.connect(func() -> void: _draw_field_badge(badge, bteam, bcount))
+		icon.add_child(badge)
+
 	# 点一下 = 上场（call_deferred：_on_add_ball 会把整个界面重建一遍，
 	# 包括这颗按钮自己，必须等这次点击事件走完再动手）
 	icon.pressed.connect(func() -> void: _on_add_ball.call_deferred(s))
@@ -1899,9 +2043,18 @@ func _lib_cell(s) -> Control:
 
 	cell.add_child(icon)
 
-	var nm := _label(tmp.display_name, 21, Color("#b9b9c4"))
+	# 名字：已上场的降一级（UIS.T3），hover 时回到 T1
+	#   ⚠ 不降级的话，色点就成了唯一信号，而格子本来就一屏十几个 —— 得有第二通道
+	#   ⚠ hover 必须真的有变化，否则用户以为坏了
+	var nm := _label(tmp.display_name, 21, UIS.T2)
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if on_field:
+		nm.add_theme_color_override("font_color", UIS.T3)
+		icon.mouse_entered.connect(func() -> void:
+			nm.add_theme_color_override("font_color", UIS.T1))
+		icon.mouse_exited.connect(func() -> void:
+			nm.add_theme_color_override("font_color", UIS.T3))
 	cell.add_child(nm)
 
 	return cell
@@ -1923,14 +2076,173 @@ func _on_drop_ball(data) -> void:
 			return
 
 
+# ═══════════════════════════════════════════════════════════════
+#  阵容分析板（名单页中部）
+#  只干一件事：把「名单最后一行」到「时长」之间那块半屏死黑接住，
+#  让视线有落点。数据全部现算，不进存档。
+# ═══════════════════════════════════════════════════════════════
+
+func _lineup_board() -> Control:
+	var p := PanelContainer.new()
+	p.custom_minimum_size = Vector2(0, 240)
+	p.size_flags_vertical = Control.SIZE_FILL
+	p.add_theme_stylebox_override("panel",
+		UIS.plate(UIS.BG_RAISE, UIS.R_L, UIS.L_EDGE, 16.0, Vector2(0, 6)))
+	UIS.decorate(p, Color(1, 1, 1, 0.16), 12.0)
+
+	var pad := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, 24)
+	p.add_child(pad)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 16)
+	pad.add_child(vb)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	vb.add_child(head)
+	var t := _label("阵容分析", UIS.FS_TITLE, UIS.T1)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	head.add_child(_label("点行尾的箭头进参数页", UIS.FS_LABEL, UIS.T3))
+
+	vb.add_child(_line())
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 28)
+	vb.add_child(row)
+
+	# 左：按队伍分组
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 10)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(left)
+	left.add_child(_label("对阵", UIS.FS_LABEL, UIS.T3))
+
+	var groups: Array = _team_groups()
+	if groups.is_empty():
+		left.add_child(_label("名单还是空的，从左边的球库拖一颗上来", UIS.FS_BODY, UIS.T4))
+	for g in groups:
+		left.add_child(_group_row(g))
+		# 每颗球单独一行：既是对阵细节，也把这个卡片撑满
+		for mem in g["balls"]:
+			left.add_child(_member_row(mem, int(g["team"])))
+
+	# 右：合计
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 10)
+	right.custom_minimum_size = Vector2(260, 0)
+	row.add_child(right)
+	right.add_child(_label("合计", UIS.FS_LABEL, UIS.T3))
+	var agg: Dictionary = _lineup_agg()
+	right.add_child(_stat_row("总生命", "%.0f" % float(agg["hp"])))
+	right.add_child(_stat_row("最快速度", "%.0f" % float(agg["spd"])))
+	right.add_child(_stat_row("平均半径", "%.0f" % float(agg["rad"])))
+	return p
+
+
+func _team_groups() -> Array:
+	var idx := {}
+	var out: Array = []
+	for b in players():
+		var key: int = int(b.team)
+		if not idx.has(key):
+			idx[key] = out.size()
+			out.append({"team": key, "count": 0, "hp": 0.0, "spd": 0.0, "balls": []})
+		var g: Dictionary = out[idx[key]]
+		g["count"] = int(g["count"]) + 1
+		g["hp"] = float(g["hp"]) + float(b.max_hp)
+		g["spd"] = float(g["spd"]) + float(b.travel_speed)
+		(g["balls"] as Array).append({
+			"name": str(b.display_name),
+			"hp": float(b.max_hp),
+			"spd": float(b.travel_speed),
+		})
+	return out
+
+
+# 阵容明细的一行：缩进 + 队伍色圆点 + 球名 + 血/速
+func _member_row(mem: Dictionary, team: int) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+
+	var ind := Control.new()
+	ind.custom_minimum_size = Vector2(20, 0)
+	row.add_child(ind)
+
+	var d := Panel.new()
+	d.custom_minimum_size = Vector2(9, 9)
+	d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var dsb := StyleBoxFlat.new()
+	dsb.bg_color = UIS.team_color(team)
+	dsb.set_corner_radius_all(50)
+	d.add_theme_stylebox_override("panel", dsb)
+	row.add_child(d)
+
+	var nm := _label(str(mem["name"]), UIS.FS_LABEL, UIS.T2)
+	nm.custom_minimum_size = Vector2(150, 0)
+	row.add_child(nm)
+
+	var v := _label("血 %d　速 %d" % [int(mem["hp"]), int(mem["spd"])], UIS.FS_LABEL, UIS.T3)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(v)
+	return row
+
+
+func _group_row(g: Dictionary) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+
+	# 队伍色竖条：4px，和徽章同色
+	var bar := ColorRect.new()
+	bar.color = UIS.team_color(int(g["team"]))
+	bar.custom_minimum_size = Vector2(4, 0)
+	row.add_child(bar)
+
+	var nm := "散人" if int(g["team"]) == 0 else "%d 队" % int(g["team"])
+	var a := _label("%s · %d 颗" % [nm, int(g["count"])], UIS.FS_BODY, UIS.T1)
+	a.custom_minimum_size = Vector2(140, 0)
+	row.add_child(a)
+
+	var b := _label("血 %.0f" % float(g["hp"]), UIS.FS_BODY, UIS.T2)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(b)
+	return row
+
+
+func _lineup_agg() -> Dictionary:
+	var hp := 0.0
+	var spd := 0.0
+	var rad := 0.0
+	var n := 0
+	for b in players():
+		hp += float(b.max_hp)
+		spd = maxf(spd, float(b.travel_speed))
+		rad += float(b.radius)
+		n += 1
+	return {"hp": hp, "spd": spd, "rad": rad / float(maxi(n, 1))}
+
+
+func _stat_row(k: String, v: String) -> Control:
+	var row := HBoxContainer.new()
+	var a := _label(k, UIS.FS_LABEL, UIS.T3)
+	a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	a.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	row.add_child(a)
+	row.add_child(_label(v, UIS.FS_KEY, UIS.T1))
+	return row
+
+
 func _ball_row(i: int) -> Control:
 	var b = balls[i]
 
 	var btn := Button.new()
 	btn.custom_minimum_size = Vector2(0, 122)
-	btn.add_theme_stylebox_override("normal", _row_style(Color("#161b1e")))
-	btn.add_theme_stylebox_override("hover", _row_style(Color("#20262a")))
-	btn.add_theme_stylebox_override("pressed", _row_style(Color("#2c3538")))
+	# 名单行是「一行数据」，描边走 L_HAIR（行内分隔档）
+	btn.add_theme_stylebox_override("normal", _list_row_style(Color("#172028")))
+	btn.add_theme_stylebox_override("hover", _list_row_style(Color("#1e2831")))
+	btn.add_theme_stylebox_override("pressed", _list_row_style(Color("#243038")))
 	btn.pressed.connect(_open_ball_params.bind(i))
 
 	var pad := MarginContainer.new()
@@ -1961,7 +2273,7 @@ func _ball_row(i: int) -> Control:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(col)
 
-	var nm := _label(b.display_name, 34, Color("#f3f6f1"))
+	var nm := _label(b.display_name, 34, Color("#f4f8f7"))
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(nm)
 
@@ -1969,7 +2281,7 @@ func _ball_row(i: int) -> Control:
 	var sub := "半径 %s　血 %s　速度 %s　质量 %s" % [
 		_fmt(b.radius), _fmt(b.max_hp), _fmt(b.travel_speed), mass_txt
 	]
-	var sl := _label(sub, 22, Color("#8e999b"))
+	var sl := _label(sub, 22, Color("#8b99a0"))
 	sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(sl)
 
@@ -1980,8 +2292,8 @@ func _ball_row(i: int) -> Control:
 	tb.add_theme_font_size_override("font_size", 26)
 	tb.tooltip_text = "点击切换队伍"
 	tb.add_theme_stylebox_override("normal", _row_style(Color(0, 0, 0, 0)))
-	tb.add_theme_stylebox_override("hover", _row_style(Color("#20262a")))
-	tb.add_theme_stylebox_override("pressed", _row_style(Color("#2c3538")))
+	tb.add_theme_stylebox_override("hover", _row_style(Color("#1e2831")))
+	tb.add_theme_stylebox_override("pressed", _row_style(Color("#243038")))
 	_paint_team_btn(tb, int(b.team))
 	tb.pressed.connect(_on_cycle_team.bind(b, tb))
 	row.add_child(tb)
@@ -1997,7 +2309,7 @@ func _ball_row(i: int) -> Control:
 	del.custom_minimum_size = Vector2(76, 76)
 	del.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	del.add_theme_font_size_override("font_size", 34)
-	del.add_theme_color_override("font_color", Color("#7b8689"))
+	del.add_theme_color_override("font_color", Color("#8b99a0"))
 	del.add_theme_color_override("font_hover_color", Color("#ff5a4d"))
 	del.add_theme_color_override("font_pressed_color", Color("#ff8a7e"))
 	del.add_theme_stylebox_override("normal", _row_style(Color(0, 0, 0, 0)))
@@ -2017,8 +2329,8 @@ func _team_btn_text(t: int) -> String:
 func _paint_team_btn(btn: Button, t: int) -> void:
 	btn.text = _team_btn_text(t)
 	if t == 0:
-		btn.add_theme_color_override("font_color", Color("#7b8689"))
-		btn.add_theme_color_override("font_hover_color", Color("#8e999b"))
+		btn.add_theme_color_override("font_color", Color("#8b99a0"))
+		btn.add_theme_color_override("font_hover_color", Color("#8b99a0"))
 	else:
 		var c: Color = team_color(t)
 		btn.add_theme_color_override("font_color", c)
@@ -2040,6 +2352,69 @@ func _on_cycle_team(b, btn: Button) -> void:
 #  球图鉴
 #  每种球一张卡：长什么样、干什么用、你手上这套数值是多少
 # ═══════════════════════════════════════════════════════════════
+
+# ── 肉鸽模式：从关卡开战（2026-12-05 第二步）
+#   ⚠⚠ 这里造的球全是【临时的】：玩家那颗来自 rogue.json 的 player 配置，
+#      敌人来自关卡的覆盖值。它们照样走 start_battle()，但绝不写进 roster.json
+#      （闸门在 _save_roster 开头，别挪）
+var rogue_mode := false
+var rogue_player = null        # 玩家亲手操控的那颗；手动转向只对它生效
+
+
+func start_rogue_battle(li: int) -> void:
+	if rogue_page == null:
+		return
+	var rd = rogue_page.data
+	if li < 0 or li >= rd.levels.size():
+		return
+	var lv: Dictionary = rd.levels[li]
+	var ens: Array = lv.get("enemies", [])
+	if ens.is_empty():
+		return                 # 一个敌人都没有：打不起来，按钮那边也已经是灰的
+
+	# 场地边长用这一关自己的数，不动名单模式那份 arena_side
+	arena_side = clampf(float(lv.get("arena", 520.0)), ARENA_MIN, ARENA_MAX)
+	ARENA = Rect2(Vector2.ZERO, Vector2(arena_side, arena_side))
+	_recalc_layout()
+
+	# 造球：玩家固定 1 队，敌人全 2 队（同队不掉血，混一起就打不起来了）
+	var list: Array = []
+	var pb = rd.make_player()
+	if pb == null:
+		return
+	pb.team = 1
+	list.append(pb)
+	for en in ens:
+		var e = rd.make_enemy(en)
+		if e != null:
+			e.team = 2
+			list.append(e)
+
+	# ⚠ 顺序：先赋值 balls，再开 rogue_mode，最后 start_battle()
+	#   start_battle 里会调 _restore_roster()，它只看已有的 balls，不会重建
+	balls = list
+	rogue_mode = true
+	rogue_player = pb
+	next_seed = -1        # 肉鸽每局现摇种子，不吃名单页那个输入框
+	start_battle()
+
+
+# ── 肉鸽模式（2026-12-05 第一步：界面 + 独立关卡数据）
+#   页面在 rogue.gd，数据走 rogue_data.gd 的 user://rogue.json，
+#   ⚠⚠ 跟 roster.json 完全两条路，这里改敌人数值不会影响名单模式
+func _open_rogue() -> void:
+	state = "setup"
+	floats.clear()
+	_close_result()
+	_remove_exit_btn()
+	_restore_roster()
+
+	_new_ui()
+	_expand_ui(wide)
+	var r = preload("res://rogue.gd").new(self)
+	rogue_page = r
+	r.build()
+
 
 # ── 图鉴（2026-11-24 重做：列表 + 详情两级；页面代码在 codex.gd）
 func _open_codex() -> void:
@@ -2121,16 +2496,18 @@ func _set_arena(side: float, custom: bool) -> void:
 	_open_setup()
 
 
-# 选中态的按钮：白字 + 红底，和「时长」那一排保持一个样子
+# 选中态：暗橄榄底 + 1px 荧光边 + 2px 荧光底线 + 荧光字。
+#   ⚠ 不再用整块荧光填充（那是旧版最廉价的一处）
 func _sel_look(b: Button, sel: bool) -> void:
 	if sel:
-		b.add_theme_color_override("font_color", Color(0.078, 0.102, 0.039, 1.0))
-		b.add_theme_color_override("font_hover_color", Color(0.078, 0.102, 0.039, 1.0))
-		b.add_theme_stylebox_override("normal", _row_style(Color("#d8f04a")))
-		b.add_theme_stylebox_override("hover", _row_style(Color("#e6ff5c")))
-		b.add_theme_stylebox_override("pressed", _row_style(Color("#b8cc3a")))
+		b.add_theme_color_override("font_color", UIS.ACC_TEXT)
+		b.add_theme_color_override("font_hover_color", Color("#f2ffc4"))
+		b.add_theme_color_override("font_pressed_color", UIS.ACC_TEXT)
+		b.add_theme_stylebox_override("normal", UIS.chip_selected())
+		b.add_theme_stylebox_override("hover", UIS.chip_selected(UIS.BG_CARD_HI))
+		b.add_theme_stylebox_override("pressed", UIS.chip_selected(UIS.BG_INSET))
 	else:
-		b.add_theme_color_override("font_color", Color("#8e999b"))
+		b.add_theme_color_override("font_color", UIS.T3)
 
 
 # 自定义边长的输入条：［−］[输入框]［＋］，一次 20
@@ -2143,9 +2520,9 @@ func _arena_field() -> Control:
 	edit.custom_minimum_size = Vector2(0, 74)
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	edit.add_theme_font_size_override("font_size", 30)
-	edit.add_theme_color_override("font_color", Color("#f3f6f1"))
-	edit.add_theme_color_override("caret_color", Color("#e6ff5c"))
-	edit.add_theme_stylebox_override("normal", _field_style(Color("#161b1e")))
+	edit.add_theme_color_override("font_color", Color("#f4f8f7"))
+	edit.add_theme_color_override("caret_color", Color("#f2ffc4"))
+	edit.add_theme_stylebox_override("normal", _field_style(Color("#172028")))
 	edit.add_theme_stylebox_override("focus", _field_style(Color("#22222b")))
 
 	var minus := _step_btn("−")
@@ -2193,16 +2570,19 @@ func _open_ball_params(index: int) -> void:
 	back.pressed.connect(_open_setup)
 	head.add_child(back)
 
-	saved_hint = _label("已保存 ✓", 22, Color("#d8f04a"))
+	saved_hint = _label("已保存 ✓", 22, UIS.ACC)
 	saved_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	saved_hint.visible = false
 	head.add_child(saved_hint)
 
-	var title := _label(b.display_name, 46, b.color)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head.add_child(title)
+	var hsp := Control.new()
+	hsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(hsp)
+
+	# 球名不再右挂在顶栏上 —— 它现在属于下面那张身份卡，这一页才有「你在改哪一颗球」的锚点
+	#   ⚠ title 这颗 Label 交给 _param_row 用（改名/改色时要实时改它），必须活在那张卡里
+	var title := _label(b.display_name, 44, UIS.T1)
+	root.add_child(_params_identity(b, title))
 
 	root.add_child(_line())
 
@@ -2253,6 +2633,80 @@ func _open_ball_params(index: int) -> void:
 #    不是每次都重新折回去。
 # ═══════════════════════════════════════════════════════════════
 
+# ═══════════════════════════════════════════════════════════════
+#  参数页的身份卡
+#  这一页原来是一堆裸行，球名只是顶栏右侧一个彩色字 —— 没有任何「你在改哪颗球」的落点。
+#  现在换成一张卡：球本体 + 名字 + 三个读数（分类 / 队伍 / 本局几份）。
+#  ⚠ title 这颗 Label 是外面传进来的，_param_row 改名改色时要直接改它，
+#    所以它必须活在这张卡里，不能在这儿另建一个同名 Label。
+# ═══════════════════════════════════════════════════════════════
+
+func _params_identity(b, title: Label) -> Control:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel",
+			UIS.plate(UIS.BG_RAISE, UIS.R_L, UIS.L_EDGE, 10.0, Vector2(0, 4)))
+	UIS.decorate(card, Color(1, 1, 1, 0.16), 12.0)
+
+	var pad := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, 20)
+	card.add_child(pad)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	pad.add_child(row)
+
+	# 球本体：跟球库格子、名单行用同一套画法，三处长得一样
+	var icon := Control.new()
+	icon.custom_minimum_size = Vector2(132, 132)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_paint_ball_icon(icon, b)
+	row.add_child(icon)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(col)
+
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(title)
+
+	# 三个读数：分类 / 队伍 / 本局上了几份
+	var chips := HBoxContainer.new()
+	chips.add_theme_constant_override("separation", 10)
+	col.add_child(chips)
+
+	var sc: Script = b.get_script()
+	var gname: String = _ball_group_of(sc) if sc != null else BALL_GROUP_ELITE
+	chips.add_child(_id_chip(gname, UIS.T2))
+
+	var t: int = int(b.team)
+	chips.add_child(_id_chip(_team_btn_text(t), UIS.team_color(t) if t > 0 else UIS.T3))
+
+	var cnt: int = int(_lib_meta(sc)["n"]) if sc != null else 0
+	chips.add_child(_id_chip("本局 %d 份" % cnt, UIS.T2))
+
+	var hint := _label("改完立刻存盘，回名单页就生效", UIS.FS_UNIT, UIS.T4)
+	col.add_child(hint)
+
+	return card
+
+
+# 小徽章：暗底 + 同色描边 + 同色字（UIS.badge_style 已经算好那三层）
+func _id_chip(txt: String, c: Color) -> Control:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIS.badge_style(c))
+	var m2 := MarginContainer.new()
+	m2.add_theme_constant_override("margin_left", 12)
+	m2.add_theme_constant_override("margin_right", 12)
+	m2.add_theme_constant_override("margin_top", 4)
+	m2.add_theme_constant_override("margin_bottom", 4)
+	p.add_child(m2)
+	m2.add_child(_label(txt, UIS.FS_UNIT, c))
+	return p
+
+
 func _param_group(parent: Control, group_name: String, count: int) -> VBoxContainer:
 	var holder := VBoxContainer.new()
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2271,10 +2725,10 @@ func _param_group(parent: Control, group_name: String, count: int) -> VBoxContai
 	head.add_theme_color_override("font_color", Color("#d8f04a"))
 	head.add_theme_color_override("font_hover_color", Color("#d8f04a"))
 	head.add_theme_color_override("font_pressed_color", Color("#d8f04a"))
-	head.add_theme_stylebox_override("normal", _field_style(Color("#1c2225")))
-	head.add_theme_stylebox_override("hover", _field_style(Color("#2c3538")))
-	head.add_theme_stylebox_override("pressed", _field_style(Color("#161b1e")))
-	head.add_theme_stylebox_override("focus", _field_style(Color("#1c2225")))
+	head.add_theme_stylebox_override("normal", _field_style(UIS.BG_CARD, UIS.L_EDGE))
+	head.add_theme_stylebox_override("hover", _field_style(UIS.BG_CARD_HI, UIS.ACC_SOFT))
+	head.add_theme_stylebox_override("pressed", _field_style(UIS.BG_RAISE, UIS.L_EDGE))
+	head.add_theme_stylebox_override("focus", _field_style(UIS.BG_CARD, UIS.ACC))
 	holder.add_child(head)
 
 	var body := VBoxContainer.new()
@@ -2300,7 +2754,7 @@ func _param_row(b, def: Dictionary, title: Label) -> Control:
 	row.add_theme_constant_override("separation", 18)
 	row.custom_minimum_size = Vector2(0, 82)
 
-	var lab := _label(def.get("label", key), 26, Color("#8e999b"))
+	var lab := _label(def.get("label", key), 26, UIS.T2)
 	lab.custom_minimum_size = Vector2(322, 0)
 	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2313,9 +2767,9 @@ func _param_row(b, def: Dictionary, title: Label) -> Control:
 			e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			e.custom_minimum_size = Vector2(0, 74)
 			e.add_theme_font_size_override("font_size", 30)
-			e.add_theme_color_override("font_color", Color("#f3f6f1"))
-			e.add_theme_color_override("caret_color", Color("#e6ff5c"))
-			e.add_theme_stylebox_override("normal", _field_style(Color("#161b1e")))
+			e.add_theme_color_override("font_color", Color("#f4f8f7"))
+			e.add_theme_color_override("caret_color", Color("#f2ffc4"))
+			e.add_theme_stylebox_override("normal", _field_style(Color("#172028")))
 			e.add_theme_stylebox_override("focus", _field_style(Color("#22222b")))
 			e.text_changed.connect(func(txt: String) -> void:
 				_write(b, key, txt)
@@ -2331,14 +2785,14 @@ func _param_row(b, def: Dictionary, title: Label) -> Control:
 			tb.custom_minimum_size = Vector2(220, 74)
 			tb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			tb.add_theme_font_size_override("font_size", 28)
-			tb.add_theme_stylebox_override("normal", _field_style(Color("#161b1e")))
-			tb.add_theme_stylebox_override("hover", _field_style(Color("#20262a")))
-			tb.add_theme_stylebox_override("focus", _field_style(Color("#161b1e")))
+			tb.add_theme_stylebox_override("normal", _field_style(Color("#172028")))
+			tb.add_theme_stylebox_override("hover", _field_style(Color("#1e2831")))
+			tb.add_theme_stylebox_override("focus", _field_style(Color("#172028")))
 			var paint := func(on: bool) -> void:
-				var c := Color("#d8f04a") if on else Color("#8e999b")
+				var c := Color("#d8f04a") if on else Color("#8b99a0")
 				tb.text = "开　启" if on else "关　闭"
 				tb.add_theme_stylebox_override("pressed",
-					_field_style(Color("#2b3316")) if on else _field_style(Color("#20262a")))
+					_field_style(Color("#2b3316")) if on else _field_style(Color("#1e2831")))
 				for k in ["font_color", "font_pressed_color", "font_hover_color",
 						"font_hover_pressed_color", "font_focus_color"]:
 					tb.add_theme_color_override(k, c)
@@ -2350,16 +2804,23 @@ func _param_row(b, def: Dictionary, title: Label) -> Control:
 			row.add_child(tb)
 
 		"color":
+			# ⚠ 原来是一条撑满半行的 ColorPickerButton，渲染出来是一整块纯白长条
+			#   —— 参数页最廉价的一处。现在收成 132 宽色块 + 右边写 HEX
+			var c0: Color = b.get(key)
 			var cp := ColorPickerButton.new()
-			cp.color = b.get(key)
+			cp.color = c0
 			cp.edit_alpha = false
-			cp.custom_minimum_size = Vector2(0, 74)
-			cp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cp.custom_minimum_size = Vector2(132, 74)
+			cp.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			var hex := _label("#" + c0.to_html(false).to_upper(), 24, UIS.T3)
+			hex.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			cp.color_changed.connect(func(c: Color) -> void:
 				_write(b, key, c)
 				title.add_theme_color_override("font_color", c)
+				hex.text = "#" + c.to_html(false).to_upper()
 			)
 			row.add_child(cp)
+			row.add_child(hex)
 
 		_:
 			row.add_child(_num_field(b, def, key))
@@ -2373,7 +2834,7 @@ func _team_row(b, def: Dictionary) -> Control:
 	row.add_theme_constant_override("separation", 18)
 	row.custom_minimum_size = Vector2(0, 82)
 
-	var lab := _label(def.get("label", "队伍"), 26, Color("#9a9aa6"))
+	var lab := _label(def.get("label", "队伍"), 26, UIS.T2)
 	lab.custom_minimum_size = Vector2(322, 0)
 	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(lab)
@@ -2389,7 +2850,7 @@ func _team_row(b, def: Dictionary) -> Control:
 		for i in btns.size():
 			var bt: Button = btns[i]
 			var on: bool = (i == cur)
-			var c: Color = team_color(i) if i != 0 else Color("#b9b9c4")
+			var c: Color = team_color(i) if i != 0 else Color("#c2cdd0")
 			bt.add_theme_color_override("font_color", c if on else Color("#7c7c86"))
 			bt.add_theme_color_override("font_hover_color", c)
 			bt.add_theme_color_override("font_pressed_color", c)
@@ -2434,9 +2895,9 @@ func _num_field(b, def: Dictionary, key: String) -> Control:
 	edit.custom_minimum_size = Vector2(0, 74)
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	edit.add_theme_font_size_override("font_size", 30)
-	edit.add_theme_color_override("font_color", Color("#f3f6f1"))
-	edit.add_theme_color_override("caret_color", Color("#e6ff5c"))
-	edit.add_theme_stylebox_override("normal", _field_style(Color("#161b1e")))
+	edit.add_theme_color_override("font_color", Color("#f4f8f7"))
+	edit.add_theme_color_override("caret_color", Color("#f2ffc4"))
+	edit.add_theme_stylebox_override("normal", _field_style(Color("#172028")))
 	edit.add_theme_stylebox_override("focus", _field_style(Color("#22222b")))
 
 	var commit := func() -> void:
@@ -2601,64 +3062,66 @@ func _page_margin(m: int) -> MarginContainer:
 
 
 func _line() -> Control:
+	# 1px hairline。规范里的「刻痕」双线由 UIS.groove() 手绘，这里只留给容器用
 	var l := ColorRect.new()
-	l.color = Color("#2c3538")
-	l.custom_minimum_size = Vector2(0, 2)
+	l.color = UIS.L_HAIR
+	l.custom_minimum_size = Vector2(0, 1)
 	return l
 
 
-func _row_style(c: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = c
-	sb.set_corner_radius_all(4)
-	return sb
+# 板体：底色 + 1px 描边 + 向下投影。全站卡片/行/按钮都过这里
+func _row_style(c: Color, radius: int = UIS.R_M, shadow: float = 16.0) -> StyleBoxFlat:
+	return UIS.plate(c, radius, UIS.L_EDGE, shadow, Vector2(0, 6))
 
 
-func _field_style(c: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = c
-	sb.set_corner_radius_all(4)
+# 行内卡片（名单行 / 图鉴行）：描边用 L_HAIR 而不是 L_EDGE
+#   ⚠ 一行数据不是「一个控件」。全用 3.51:1 的控件边界，列表会变成一排抽屉
+func _list_row_style(c: Color, radius: int = UIS.R_M, shadow: float = 16.0) -> StyleBoxFlat:
+	return UIS.row_plate(c, radius, shadow)
+
+
+# 凹槽：输入框、下拉、槽底。比背景更暗，制造「凹进去」
+func _field_style(c: Color, border: Color = Color("#ffffff", 0.05)) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = UIS.plate(c, UIS.R_M, border, 0.0, Vector2.ZERO)
 	sb.content_margin_left = 16
 	sb.content_margin_right = 16
-	sb.content_margin_top = 14
-	sb.content_margin_bottom = 14
+	sb.content_margin_top = 12
+	sb.content_margin_bottom = 12
 	return sb
 
 
+# 主按钮：暗橄榄板 + 荧光描边 + 3px 底线。荧光面积从「整块」压到「两条线」
 func _solid_btn(text: String, size: int) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.add_theme_font_size_override("font_size", size)
-	b.add_theme_color_override("font_color", Color("#141a0a"))
-
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#d8f04a")
-	sb.set_corner_radius_all(4)
-	b.add_theme_stylebox_override("normal", sb)
-
-	var h := sb.duplicate()
-	h.bg_color = Color("#e6ff5c")
-	b.add_theme_stylebox_override("hover", h)
-
-	var p := sb.duplicate()
-	p.bg_color = Color("#b8cc3a")
-	b.add_theme_stylebox_override("pressed", p)
+	b.add_theme_color_override("font_color", UIS.ACC_TEXT)
+	b.add_theme_color_override("font_hover_color", Color("#f2ffc4"))
+	b.add_theme_color_override("font_pressed_color", Color("#d6e88a"))
+	b.add_theme_stylebox_override("normal", UIS.btn_primary())
+	b.add_theme_stylebox_override("hover", UIS.btn_primary_hover())
+	b.add_theme_stylebox_override("pressed", UIS.btn_primary_down())
+	var f: StyleBoxFlat = UIS.btn_primary_hover()
+	f.border_color = UIS.ACC
+	b.add_theme_stylebox_override("focus", f)
 	return b
 
 
+# 次按钮：卡片底 + 顶光 + 外描边
 func _ghost_btn(text: String, size: int) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.add_theme_font_size_override("font_size", size)
-	b.add_theme_color_override("font_color", Color("#c9d0cf"))
+	b.add_theme_color_override("font_color", UIS.T2)
+	b.add_theme_color_override("font_hover_color", UIS.T1)
+	b.add_theme_color_override("font_pressed_color", UIS.T2)
+	b.add_theme_color_override("font_disabled_color", UIS.T4)
 
-	b.add_theme_stylebox_override("normal", _row_style(Color("#161b1e")))
-	b.add_theme_stylebox_override("hover", _row_style(Color("#20262a")))
-	b.add_theme_stylebox_override("pressed", _row_style(Color("#2c3538")))
-	# 焦点框压淡一点，默认那个白框太扎眼
-	var f := _row_style(Color("#161b1e"))
-	f.set_border_width_all(2)
-	f.border_color = Color(1, 1, 1, 0.16)
+	b.add_theme_stylebox_override("normal", UIS.btn_ghost())
+	b.add_theme_stylebox_override("hover", UIS.btn_ghost_hover())
+	b.add_theme_stylebox_override("pressed", UIS.plate(UIS.BG_RAISE, UIS.R_M, UIS.L_EDGE, 4.0, Vector2(0, 1)))
+	var f: StyleBoxFlat = UIS.btn_ghost_hover()
+	f.border_color = Color("#d8f04a", 0.55)
 	b.add_theme_stylebox_override("focus", f)
 	return b
 
@@ -3019,7 +3482,12 @@ func _physics_process(delta: float) -> void:
 		b.update(delta)
 		_bounce_walls(b)
 		_hold_speed(b)
+		# 肉鸽模式：玩家那颗球的【方向】由人接管。速度仍归 _hold_speed 管，
+		# 所以放在它后面 —— 撞墙被弹开之后，这一帧立刻被掰回鼠标方向
+		if rogue_mode and b == rogue_player:
+			_steer_player(b)
 
+	mimic.tick(self, delta)
 	_solve_ball_contacts()
 	for i in range(contact_props.size() - 1, -1, -1):
 		var prop = contact_props[i]
@@ -3114,6 +3582,7 @@ func _physics_process(delta: float) -> void:
 		#   在等毛猴全灭那种）。不然结算页会多出一个既没死透、
 		#   又没有死亡顺位的球。
 		_force_finish_pending()
+		mimic.finish(self)
 		# 毛猴只在战斗里存在：对局一结束就把它们清出去
 		_purge_minions()
 		contact_props.clear()
@@ -3688,6 +4157,58 @@ func _ensure_outward(ball, dir: Vector2) -> void:
 	_hold_speed(ball)
 
 
+# ═══════════════════════════════════════════════════════════════
+#  肉鸽模式：可控移动
+#
+#  用户 2026-12-05 原话：「球的移动方向可由人来操控……但是不能停，
+#  始终按照原先的移动速度」。
+#  所以这里只改【方向】，速度一律沿用 _hold_speed 的口径。
+# ═══════════════════════════════════════════════════════════════
+
+# 键盘方向（WASD）。返回单位向量；一个键都没按就返回 ZERO
+#   ⚠ 用 is_physical_key_pressed 而不是 is_key_pressed：吃【物理键位】，
+#     换了键盘布局（法语 AZERTY 之类）也不会错位
+#   ⚠ 斜着按要归一化，否则右上方向会比正右快 1.41 倍
+func _wasd_dir() -> Vector2:
+	var d := Vector2.ZERO
+	if Input.is_physical_key_pressed(KEY_W):
+		d.y -= 1.0
+	if Input.is_physical_key_pressed(KEY_S):
+		d.y += 1.0
+	if Input.is_physical_key_pressed(KEY_A):
+		d.x -= 1.0
+	if Input.is_physical_key_pressed(KEY_D):
+		d.x += 1.0
+	if d == Vector2.ZERO:
+		return d
+	return d.normalized()
+
+
+# 每帧把玩家那颗球的方向换成 WASD 的方向
+#   ⚠ 没按键时【直接返回】，保持上一帧的方向 —— 用户要求「不能停」
+func _steer_player(b) -> void:
+	var d: Vector2 = _wasd_dir()
+	if d == Vector2.ZERO:
+		return
+	_apply_steer(b, d)
+
+
+# 真正改速度的地方：只换方向，速度仍走 _hold_speed 的口径
+#   ⚠ 绝不写 travel_speed / speed_now —— 那是参数页和存档里的值，写进去就回不来了
+#   ⚠ 被冻住、或被冰霜减速削到 0 时不接管：want<=0 直接退出，
+#     让 _hold_speed 的冻住逻辑照常生效（不然减速对玩家就成了摆设）
+#   ⚠ 单独拆出来是为了能测：仿真里直接喂方向，不用模拟键盘
+func _apply_steer(b, dir: Vector2) -> void:
+	if b.stays_still():
+		return
+	if dir.length() < 0.001:
+		return
+	var want: float = b.speed_now() - b.speed_cut()
+	if want <= 0.001:
+		return
+	b.vel = dir.normalized() * want
+
+
 func _hold_speed(ball) -> void:
 	# 定身中的球（大炮球蓄力/开火）速度直接归零，别被锁回出场速度
 	if ball.stays_still():
@@ -4021,7 +4542,10 @@ func _update_hp_gap() -> void:
 #  宽屏（全屏）：场地放大铺满左边，右边竖排数据卡
 # ═══════════════════════════════════════════════════════════════
 
-const BG_COLOR := Color("#0c0f11")
+const BG_COLOR := Color("#0b1014")
+const BG_TOP := Color("#121b23")     # 背景渐变：左上
+const BG_MID := Color("#0c1218")     # 背景渐变：中段
+const BG_BOT := Color("#070a0d")     # 背景渐变：右下
 const FLOOR_COLOR := Color("#151a1d")
 const GRID_COLOR := Color(1, 1, 1, 0.062)
 const SETUP_DIM := Color(0.02, 0.025, 0.035, 0.30)   # 名单/参数页压在背景上的暗层
@@ -4034,25 +4558,49 @@ const SIDE_PANEL_W := 760.0    # 右侧数据栏宽
 # ⚠ 整屏那层 64px 底格已经删了：网格质感现在只由场地内的两级网格负责，
 #   背景再铺一层等于两套格子各走各的节奏，边角还是一片碎线。底色留纯色更干净。
 func _draw_background() -> void:
-	draw_rect(Rect2(Vector2.ZERO, view_size), BG_COLOR)
+	# ① 三段渐变：32 条横向色带。比纯色多一层空间感，且任何尺寸都不会出接缝
+	var bands := 32
+	var hh := view_size.y
+	var band_h := ceilf(hh / float(bands)) + 1.0
+	for i in bands:
+		var t0 := float(i) / float(bands)
+		draw_rect(Rect2(0.0, floorf(hh * t0), view_size.x, band_h),
+				UIS.grad3(t0, BG_TOP, BG_MID, BG_BOT))
 
-	# 整屏暗角：把四角压下去，视线才收在场地里（参考素材那层 vignette）
+	# ② 测距网格：每 4 格一条主线。只在空白处露出来，被面板盖住的部分自然不见
+	var step: float = 96.0 if view_size.x > 1400.0 else 64.0
+	var minor := Color(1, 1, 1, 0.030)
+	var major := Color(1, 1, 1, 0.060)
+	var n := 0
+	var x := 0.0
+	while x <= view_size.x + 1.0:
+		draw_line(Vector2(x, 0), Vector2(x, view_size.y), major if n % 4 == 0 else minor, 1.0)
+		x += step
+		n += 1
+	n = 0
+	var y := 0.0
+	while y <= view_size.y + 1.0:
+		draw_line(Vector2(0, y), Vector2(view_size.x, y), major if n % 4 == 0 else minor, 1.0)
+		y += step
+		n += 1
+
+	# ③ 偏心光晕：1~2 个，永远不放正中（正中光晕 = 廉价径向渐变按钮既视感）
+	_halo(Vector2(view_size.x * 0.16, view_size.y * 0.08), view_size.x * 0.82)
+	_halo(Vector2(view_size.x * 0.96, view_size.y * 0.90), view_size.x * 0.52)
+
+	# ④ 暗角
 	if _vig_tex != null:
 		draw_texture_rect(_vig_tex, Rect2(Vector2.ZERO, view_size), false)
 
-	# 宽屏时场地外空得多，用一圈极淡的光晕把视线往场地收，顺带填掉空成死黑的边角
-	# 半径放到盖住整个视口对角，圆弧边缘永远在屏幕外，看不出圈；竖屏版面紧凑，不加
-	if wide and arena_screen.size.x > 1.0:
-		var c: Vector2 = arena_screen.get_center()
-		var outer: float = 0.0
-		for corner in [Vector2(0, 0), Vector2(view_size.x, 0),
-				Vector2(0, view_size.y), view_size]:
-			outer = maxf(outer, c.distance_to(corner))
-		var inner: float = arena_screen.size.x * 0.5
-		var steps := 16
-		for i in steps:
-			var t := float(i) / float(steps - 1)
-			draw_circle(c, lerpf(outer, inner, t), Color(0.5, 0.62, 0.85, 0.008))
+
+# 一层极淡的径向光：由外向内一圈圈叠，越靠中心越亮
+func _halo(c: Vector2, r: float) -> void:
+	var steps := 18
+	for i in range(steps, 0, -1):
+		var t := float(i) / float(steps)          # 1 = 最外圈
+		var col: Color = Color("#4fd0e6").lerp(Color("#d8f04a"), 1.0 - t)
+		var a := 0.006 + 0.030 * (1.0 - t)
+		draw_circle(c, r * t, Color(col.r, col.g, col.b, a))
 
 
 func _draw() -> void:
@@ -4062,7 +4610,10 @@ func _draw() -> void:
 	if state == "setup":
 		# 名单/参数页：整屏再压一层暗，保证文字清楚（背景已无底格，靠这层把页面沉下去）
 		draw_rect(Rect2(Vector2.ZERO, view_size), SETUP_DIM)
-		draw_rect(Rect2(0.0, 0.0, view_size.x, 14.0), Color("#d8f04a"))
+		# 顶部状态线：3px 荧光 + 下面一条 hairline。
+		# ⚠ 旧版是 14px 整条荧光，那是「大面积荧光填充」，规范里禁掉了
+		draw_rect(Rect2(0.0, 0.0, view_size.x, 3.0), UIS.ACC)
+		draw_rect(Rect2(0.0, 3.0, view_size.x, 1.0), Color(1, 1, 1, 0.10))
 		return
 
 	# 场地 / 球 / 剑 / 飘字 / 血条 统一按 world_zoom 缩放绘制
@@ -4446,6 +4997,7 @@ func _draw_arena() -> void:
 
 func _draw_world() -> void:
 	_draw_arena()
+	mimic.redraw()
 
 	# 激光柱之类要先铺在球体下面，否则会把别的球糊住
 	# ⚠ 这里原来每画完一个球就 _world_xform() 一遍，10 个球就是 10 次 draw_set_transform。
@@ -4460,6 +5012,7 @@ func _draw_world() -> void:
 			if b.alive:
 				b.draw_under(self, font)
 		_world_xform()
+		mimic.draw_needles(self)
 
 	# 先画球体。自带外形的球（耄耋球贴了猫脸）整段跳过，由它的 draw_extra 全权负责
 	for b in balls:
@@ -4467,7 +5020,7 @@ func _draw_world() -> void:
 			continue
 		if dbg_mute & MUTE_BODY:
 			continue
-		if b.has_custom_body():
+		if b.has_custom_body() or mimic.forms.has(b):
 			continue
 		var r: float = b.radius
 		draw_circle(b.pos, r, b.color)
@@ -4506,11 +5059,30 @@ func _draw_world() -> void:
 		draw_string(font, bp + Vector2(-nw * 0.5, nfs * 0.36), num,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color(0.06, 0.06, 0.08))
 
+	# 肉鸽模式：给玩家那颗球套一圈荧光虚线环 + 一支指向鼠标的短箭头
+	#   ⚠ 不给标记根本分不清哪颗是自己开的。
+	#   ⚠ 环用三段弧而不是整圈：上面那圈队伍光环也是整圈的，两个整圈会糊成一坨
+	#   ⚠ 普通混合不是加性 —— 这里不叠光，只用 0.8 的实色线，不会饱和成死白
+	if rogue_mode and rogue_player != null and is_instance_valid(rogue_player) \
+			and rogue_player.alive and not rogue_player.is_gone():
+		var pr: float = rogue_player.radius + 26.0
+		var spin: float = game_time * 1.2
+		for k in 3:
+			var a0: float = spin + TAU * float(k) / 3.0
+			draw_arc(rogue_player.pos, pr, a0, a0 + 0.62, 20, Color(UIS.ACC, 0.80), 3.0)
+		var dv: Vector2 = rogue_player.vel.normalized()
+		if dv.length() > 0.5:
+			var tail: Vector2 = rogue_player.pos + dv * (pr + 6.0)
+			var tip: Vector2 = rogue_player.pos + dv * (pr + 52.0)
+			draw_line(tail, tip, Color(UIS.ACC, 0.65), 3.0)
+			draw_line(tip, tip - dv.rotated(0.55) * 14.0, Color(UIS.ACC, 0.65), 3.0)
+			draw_line(tip, tip - dv.rotated(-0.55) * 14.0, Color(UIS.ACC, 0.65), 3.0)
+
 	# 再画各自的额外部件（剑之类），盖在球上面
 	for b in balls:
 		if not b.alive:
 			continue
-		if dbg_mute & MUTE_EXTRA:
+		if dbg_mute & MUTE_EXTRA or mimic.forms.has(b):
 			continue
 		b.draw_extra(self, font)
 	_world_xform()
@@ -4528,6 +5100,8 @@ func _draw_world() -> void:
 		if b.has_method("draw_overlay"):
 			b.draw_overlay(self, font)
 	_world_xform()
+	if not dbg_mute & MUTE_EXTRA:
+		mimic.draw_impacts(self)
 
 	# 次数护盾：谁身上套着盾就画谁的。
 	#   ⚠ 走基类统一画（ball_base.draw_shield），因为宇宙球会把盾【套给队友】，
@@ -5036,7 +5610,7 @@ func _draw_card(card: Dictionary, x: float, y: float, w: float, s: float) -> voi
 	var h: float = _card_h(card, lw)
 	var is_ball: bool = str(card.get("kind", "")) == "ball"
 
-	draw_rect(Rect2(0, 0, lw, h), Color("#161b1e"))
+	draw_rect(Rect2(0, 0, lw, h), Color("#172028"))
 	draw_rect(Rect2(0, 0, lw, h), Color(1, 1, 1, 0.08), false, 2.0)
 
 	if is_ball:
@@ -5069,7 +5643,7 @@ func _draw_card(card: Dictionary, x: float, y: float, w: float, s: float) -> voi
 
 		# ── 血条：22 高，是整张卡的视觉重心（用户：血量条粗一些明显）
 		var bar := Rect2(HUD_PAD, 66, lw - HUD_PAD * 2.0, 22)
-		draw_rect(bar, Color("#2c3538"))
+		draw_rect(bar, Color("#243038"))
 		var ratio: float = clampf(b.hp / maxf(b.max_hp, 0.001), 0.0, 1.0)
 		# 残影血条：真血之外、残影之内那一段（ghost bar，见 GHOST_HOLD 那段注释）
 		# ⚠ 阵亡的球不画残影：它血是 0、残影还挂着一截深红，
@@ -5172,7 +5746,7 @@ func _draw_card(card: Dictionary, x: float, y: float, w: float, s: float) -> voi
 					mcol = Color(0.9, 0.27, 0.3)
 				var mbar := Rect2(HUD_PAD, ry + HUD_LINE_H - 1.0, lw - HUD_PAD * 2.0,
 					HUD_MINION_BAR_H)
-				draw_rect(mbar, Color("#2c3538"))
+				draw_rect(mbar, Color("#243038"))
 				if mr > 0.0:
 					draw_rect(Rect2(mbar.position.x, mbar.position.y, mbar.size.x * mr,
 						mbar.size.y), mcol if lit else mcol.darkened(0.45))
@@ -6198,3 +6772,7 @@ func _label(text: String, size: int, color: Color) -> Label:
 	return l
 
 
+
+
+func request_mimic(owner) -> void:
+	mimic.request(owner)

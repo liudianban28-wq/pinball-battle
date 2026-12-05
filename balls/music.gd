@@ -132,8 +132,8 @@ func update(dt: float) -> void:
 # 被压制时收招：在途的音波当场散掉（它以发射点为中心独立扩张，
 # 人钉住了波还在扫全场，等于这条压制没生效），解封后重新等一个完整间隔
 func interrupt_skill() -> void:
+	# ⚠ 冷却冻住不重置（用户 2026-12-03：沉默只堵「不能放」，不清空读秒）
 	waves.clear()
-	cool_t = cur_interval()
 
 
 func _release_wave() -> void:

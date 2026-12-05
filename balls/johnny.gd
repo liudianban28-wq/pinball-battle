@@ -247,7 +247,9 @@ func update(dt: float) -> void:
 	if _target != null:
 		_turn_to(_target.pos - pos, dt)
 
-	_cd -= dt * rate_mult()
+	# ⚠ 封技期间 _cd 原地冻住（用户 2026-12-03），不再偷偷往下读
+	if not skill_blocked():
+		_cd -= dt * rate_mult()
 	if _cd > 0.0 or skill_blocked():
 		return
 	if _target == null:

@@ -18,13 +18,13 @@ extends RefCounted
 # ═══════════════════════════════════════════════════════════════
 
 # ── C 版配色（跟换肤后的界面同一套 token）
-const C_BG := Color("#0c0f11")
-const C_PANEL := Color("#161b1e")
-const C_PANEL2 := Color("#1c2225")
-const C_LINE := Color("#2c3538")
-const C_TEXT := Color("#f3f6f1")
-const C_SUB := Color("#8e999b")
-const C_DIM := Color("#6b6b76")
+const C_BG := Color("#0b1014")
+const C_PANEL := Color("#172028")
+const C_PANEL2 := Color("#1e2831")
+const C_LINE := Color("#243038")
+const C_TEXT := Color("#f4f8f7")
+const C_SUB := Color("#8b99a0")
+const C_DIM := Color("#5a666d")
 const C_ACCENT := Color("#d8f04a")
 const C_DMG := Color("#ff5a4d")
 
@@ -228,7 +228,7 @@ func _make_row(s) -> Control:
 
 	var bg: Color = C_PANEL2 if on else C_BG
 	btn.add_theme_stylebox_override("normal", _box(bg, 6))
-	btn.add_theme_stylebox_override("hover", _box(Color("#20262a"), 6))
+	btn.add_theme_stylebox_override("hover", _box(Color("#1e2831"), 6))
 	btn.add_theme_stylebox_override("pressed", _box(C_LINE, 6))
 	var fo := _box(bg, 6)
 	fo.set_border_width_all(2)
@@ -331,7 +331,7 @@ func _make_detail(s) -> Control:
 	var intro: String = b.codex_intro()
 	if intro != "":
 		col.add_child(_section_title("定 位"))
-		var il: Label = m._label(intro, 25, Color("#c9d0cf"))
+		var il: Label = m._label(intro, 25, Color("#c2cdd0"))
 		il.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		il.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.add_child(il)
@@ -569,10 +569,19 @@ func _val_text(b, key: String, def: Dictionary) -> String:
 	return str(v)
 
 
+# 板体：底色 + 1px 描边 + 向下投影（视觉规范 §6.2）
+#   ⚠ anti_aliasing 必开，否则圆角投影一圈锯齿
 func _box(c: Color, radius: int) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = c
 	sb.set_corner_radius_all(radius)
+	sb.border_color = Color(1, 1, 1, 0.10)
+	sb.set_border_width_all(1)
+	sb.shadow_color = Color(0, 0, 0, 0.50)
+	sb.shadow_size = 16
+	sb.shadow_offset = Vector2(0, 6)
+	sb.anti_aliasing = true
+	sb.anti_aliasing_size = 1.0
 	return sb
 
 

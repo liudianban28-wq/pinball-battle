@@ -95,7 +95,7 @@ func param_defs() -> Array:
 
 # 被压制时收招：节拍清零 + 正在扩散的霜圈当场收掉
 func interrupt_skill() -> void:
-	frost_t = 0.0
+	# ⚠ frost_t 不重置（用户 2026-12-03）：封技只冻住读秒，解封接着读
 	volley = 0
 	novas.clear()
 	marks.clear()

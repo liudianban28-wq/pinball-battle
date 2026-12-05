@@ -138,7 +138,8 @@ func interrupt_skill() -> void:
 	sky_drop = -1.0          # 巨剑没落地就直接消失（它不是对象，只是一个进度）
 	sky_hit_done = false
 	swing_anim = -1.0
-	atk_t = 0.0              # 解封后重新等一个完整间隔，不能解封即出手
+	# ⚠ atk_t 不归零（用户 2026-12-03）：封技只冻住读秒，解封后接着原来的进度，
+	#   不再「重新等一个完整间隔」
 
 
 func param_defs() -> Array:

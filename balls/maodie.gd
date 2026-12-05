@@ -497,7 +497,7 @@ func add_freeze(dur: float) -> void:
 func interrupt_skill() -> void:
 	if phase == Phase.RUSH:
 		_finish_rush(false)
-	huff_t = cur_interval()
+	# ⚠ huff_t 不重置（用户 2026-12-03）：封技只冻住读秒，解封接着读
 
 
 func apply_stun(dur: float, dir: Vector2) -> void:
