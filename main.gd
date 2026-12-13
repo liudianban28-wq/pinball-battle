@@ -3880,13 +3880,22 @@ func _physics_process(delta: float) -> void:
 
 	mimic.tick(self, delta)
 	_solve_ball_contacts()
+	# ⚠⚠ 笼壁必须是【最后一道约束】：curling_stone.step() 会把小壶从球堆里推开，
+	#   如果笼子排在它前面跑，这一帧结束时壶就已经在笼外了 ——
+	#   用户 2026-12-14 报的「小冰壶被挤出来」就是这个顺序问题。
+	#   所以 contact_props 分两轮：普通实体先跑，笼壁（cage_late）最后跑。
+	var late_props: Array = []
 	for i in range(contact_props.size() - 1, -1, -1):
 		var prop = contact_props[i]
 		var owner = prop.get_owner_ball()
 		if owner == null or owner.is_gone():
 			contact_props.remove_at(i)
+		elif prop.has_method("cage_late"):
+			late_props.append(prop)
 		else:
 			prop.step(self, delta, prop_previous)
+	for prop in late_props:
+		prop.step(self, delta, prop_previous)
 
 	# 本帧接触状态存档，供下一帧判断「是不是新碰上」
 	for b in balls:

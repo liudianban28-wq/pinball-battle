@@ -50,6 +50,15 @@ func get_owner_ball():
 	return _owner_ref.get_ref()
 
 
+# ⚠⚠ main 的 contact_props 是【按加入顺序】跑 step 的。
+#   curling_stone.step() 会把小壶从球堆里推开（_unjam / 球间反弹），
+#   笼子要是排在它前面，夹回来的位置下一句就被它推回去了 ——
+#   用户 2026-12-14 报的「小冰壶在笼里被挤出来」就是这个。
+#   这个标记让 main 把我排到最后再跑：笼壁永远是本帧最后一道约束。
+func cage_late() -> bool:
+	return true
+
+
 # 从球主身上读一个参数。参数页改了立刻生效，不用重建道具
 func _p(key: String, def: float) -> float:
 	var o = get_owner_ball()

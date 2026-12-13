@@ -75,10 +75,29 @@ func _run(main) -> void:
 	print("[TEST] 冲入：最近距笼心 = %0.2f（外壁允许 %0.2f）" % [min_dist, big_r + sr])
 	_chk(min_dist >= big_r + sr - 1.5, "小冰壶撞在笼壁外面，进不去")
 
-	# ── 场景三：别把小冰壶当成笼子自己人（contact_props 里塞了个 field 也不能崩）──
+	# ── 场景三：持续被挤（模拟球堆每帧往外推它）──
 	main.contact_props.clear()
-	main.contact_props.append(f2)
-	f2.step(main, dt, {})
+	var f3 = CF.new(null)
+	f3.add_cage(ctr, big_r, 0.0, 999.0, main)
+	var st3 = STONE.new(null)
+	st3.radius = sr
+	st3.mass = 1.0
+	st3.pos = ctr + Vector2(100.0, 0.0)
+	st3.vel = Vector2.ZERO
+	main.contact_props.append(f3)
+	main.contact_props.append(st3)
+	var worst := 0.0
+	for i in 600:
+		st3.pos += Vector2(2.5, 0.0)          # 每帧被挤 2.5px（150 px/s）
+		f3.step(main, dt, {})                 # 笼壁作最后一道约束
+		worst = maxf(worst, st3.pos.distance_to(ctr))
+	print("[TEST] 挤压：最远距笼心 = %0.2f（内壁允许 %0.2f）" % [worst, big_r - sr])
+	_chk(worst <= big_r - sr + 1.5, "持续被球堆挤也出不去")
+
+	# ── 场景四：别把小冰壶当成笼子自己人（contact_props 里只有场域）──
+	main.contact_props.clear()
+	main.contact_props.append(f3)
+	f3.step(main, dt, {})
 	_chk(true, "contact_props 里只有场域时 step() 不崩")
 
 	print("\n[RESULT] ok=%d bad=%d" % [_ok, _bad])
