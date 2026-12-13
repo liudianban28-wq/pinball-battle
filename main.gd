@@ -1487,6 +1487,7 @@ func _notification(what: int) -> void:
 const LOADOUT_DIR := "user://数值库"
 
 var _loadout_hint: Label = null
+var _loadout_name: LineEdit = null
 
 
 func _loadout_stamp() -> String:
@@ -1532,8 +1533,13 @@ func _loadout_apply(payload: Dictionary) -> bool:
 
 
 func _loadout_save() -> void:
+	var nm := ""
+	if _loadout_name != null and is_instance_valid(_loadout_name):
+		nm = _loadout_name.text.strip_edges()
+	if nm == "":
+		nm = "版本 " + _loadout_stamp()
 	var payload := {
-		"name": "版本 " + _loadout_stamp(),
+		"name": nm,
 		"saved_at": Time.get_datetime_string_from_system(false, false).replace("T", " "),
 		"templates": templates.duplicate(true),
 		"time_limit": time_limit,
@@ -1599,17 +1605,20 @@ func _loadout_row(fn: String) -> Control:
 				_open_data_library()
 	)
 
-	var stamp := str(payload.get("saved_at", fn))
-	var nm := _label(stamp, 26, UIS.T1)
+	var title := str(payload.get("name", "")).strip_edges()
+	if title == "":
+		title = str(payload.get("saved_at", fn))
+	var nm := _label(title, 26, UIS.T1)
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nm.clip_text = true
 	row.add_child(nm)
 
 	var cnt := 0
 	var tp = payload.get("templates", {})
 	if typeof(tp) == TYPE_DICTIONARY:
 		cnt = (tp as Dictionary).size()
-	var meta := _label("%d 套" % cnt, 22, UIS.T3)
+	var meta := _label("%s · %d 套" % [str(payload.get("saved_at", "")), cnt], 20, UIS.T3)
 	meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(meta)
 
@@ -1672,21 +1681,43 @@ func _open_data_library() -> void:
 	ops.add_theme_constant_override("separation", 14)
 	root.add_child(ops)
 
+	# 名字输入框（2026-12-14 用户要求：数据库要能命名）
+	_loadout_name = LineEdit.new()
+	_loadout_name.placeholder_text = "给这一版起个名字，留空就按时间命名"
+	_loadout_name.custom_minimum_size = Vector2(0, 64)
+	_loadout_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_loadout_name.add_theme_font_size_override("font_size", 24)
+	_loadout_name.add_theme_constant_override("minimum_character_width", 8)
+	_loadout_name.text_submitted.connect(func(_t: String) -> void: _loadout_save())
+	ops.add_child(_loadout_name)
+
 	var save := _ghost_btn("保 存 当 前", 24)
 	save.custom_minimum_size = Vector2(240, 64)
 	save.add_theme_color_override("font_color", UIS.ACC)
 	save.pressed.connect(_loadout_save)
 	ops.add_child(save)
 
+	var ops2 := HBoxContainer.new()
+	ops2.add_theme_constant_override("separation", 14)
+	root.add_child(ops2)
+
+	# 直接调出系统文件夹（用户要求：数据就存在这个文件夹里，点一下能看见）
+	var opendir := _ghost_btn("打开数据文件夹", 24)
+	opendir.custom_minimum_size = Vector2(260, 64)
+	opendir.pressed.connect(func() -> void:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(LOADOUT_DIR))
+		OS.shell_open(ProjectSettings.globalize_path(LOADOUT_DIR)))
+	ops2.add_child(opendir)
+
 	var paste := _ghost_btn("从剪贴板粘贴", 24)
 	paste.custom_minimum_size = Vector2(260, 64)
 	paste.pressed.connect(_loadout_paste)
-	ops.add_child(paste)
+	ops2.add_child(paste)
 
 	_loadout_hint = _label("", 22, UIS.ACC)
 	_loadout_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_loadout_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ops.add_child(_loadout_hint)
+	ops2.add_child(_loadout_hint)
 
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
