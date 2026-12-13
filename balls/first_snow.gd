@@ -42,6 +42,7 @@ const MIST := 26             # 往外飘的碎雾团有几个（散开感全靠�
 const FROST := Color("#8fd4ff")
 const ICE_CORE := Color("#eaf8ff")
 const DEEP := Color("#3f9ad6")
+const HEAD := preload("res://textures/初雪_head.png")   # 截屏抠出来的初雪头像（`_工具/抠初雪头.gd` 生成）
 
 
 func _init() -> void:
@@ -53,6 +54,14 @@ func _init() -> void:
 	mass = 55.0
 	travel_speed = 200.0
 	contact_damage = 0.0
+
+
+func has_custom_body() -> bool:
+	return true
+
+
+func icon_margin() -> float:
+	return 1.42
 
 
 func on_spawn() -> void:
@@ -147,7 +156,7 @@ func _nova() -> void:
 	for b in foe_pool():
 		if b == self or b.is_gone() or is_ally(b):
 			continue
-		if pos.distance_to(b.pos) > fr + b.radius:
+		if pos.distance_to(b.pos) > fr + b.hit_radius():
 			continue
 		hits += 1
 
@@ -356,6 +365,18 @@ func draw_under(ci, _font) -> void:
 				Color(ICE_CORE, 0.34 * fade), 4.0 * fade + 1.0)
 
 
+
+func _shard(ci, base: Vector2, dir: Vector2, length: float,
+		col_hi: Color, col_lo: Color) -> void:
+	var perp2 := Vector2(-dir.y, dir.x)
+	var tip: Vector2 = base + dir * length
+	var w: float = maxf(1.6, length * 0.26)
+	ci.draw_colored_polygon(PackedVector2Array([
+		base - perp2 * w * 0.5, tip, base + perp2 * w * 0.5
+	]), col_lo)
+	ci.draw_colored_polygon(PackedVector2Array([
+		base - perp2 * w * 0.5, tip, base
+	]), col_hi)
 # 便宜的确定哈希：同一个输入永远给同一个 0~1 的数。
 # 用来给每片雪晶／每根冰棱一个固定的随机偏移——固定才不会一帧一个样地乱抖
 func _h(x: float) -> float:
@@ -391,43 +412,69 @@ func draw_extra(ci, _font) -> void:
 	if not alive:
 		return
 	var r := radius
-
-	# 呼吸的冷光晕
-	var pulse := 0.5
+	var gt: float = 0.0
 	if world != null:
-		pulse = 0.5 + 0.5 * sin(float(world.game_time) * 2.0)
-	ci.draw_arc(pos, r + 6.0 + 3.0 * pulse, 0.0, TAU, 48, Color(FROST, 0.16 + 0.10 * pulse), 9.0)
-	ci.draw_arc(pos, r + 1.5, 0.0, TAU, 48, Color(ICE_CORE, 0.30), 2.5)
+		gt = float(world.game_time)
+	var pulse: float = 0.5 + 0.5 * sin(gt * 2.0)
 
-	# 六角雪花骨架，每根主枝上再分两根小枝
+	# ── ① 外围冷光晕：三层叠，越往外越淡（单层会像贴了个圆环）
+	for i in 3:
+		var t: float = float(i) / 2.0
+		ci.draw_arc(pos, r + 4.0 + 9.0 * t + 3.0 * pulse, 0.0, TAU, 64,
+			Color(FROST, 0.09 - 0.024 * t), 10.0 - 3.0 * t)
+
+	# ── ② 球体：冰面。30 层同心圆往左上偏 —— 层数少了会看出一圈圈色带（像洋葱）
+	for i in 30:
+		var t2: float = float(i) / 29.0
+		var rr: float = r * (1.0 - 0.88 * t2)
+		ci.draw_circle(pos + Vector2(-0.09, -0.11) * (r * t2), rr,
+			Color("#1d5d8c").lerp(Color("#e6f6ff"), pow(t2, 0.80)))
+
+	# ── ③ 头像：按圆形裁进球面（48 边形 + 手算 UV，不依赖 clip）
+	_draw_portrait(ci, HEAD, pos, r * 0.94, Vector2(0.50, 0.41), 0.54, Color(1, 1, 1, 1))
+
+	# ── ④ 冰壳：上缘亮、下缘暗，像头像封在冰里；外沿压暗一圈，别像贴纸
+	ci.draw_arc(pos, r * 0.955, deg_to_rad(155.0), deg_to_rad(335.0), 48,
+		Color(1.0, 1.0, 1.0, 0.34), 3.0)
+	ci.draw_arc(pos, r - 1.5, 0.0, TAU, 72, Color("#0a3350", 0.55), 6.0)
+	ci.draw_arc(pos, r - 4.0, 0.0, TAU, 72, Color(FROST, 0.42), 2.2)
+
+	# ── ⑤ 边缘六根冰晶：身份感靠这几根戳出来的尖
 	for i in 6:
-		var a: float = TAU * float(i) / 6.0
+		var a: float = TAU * float(i) / 6.0 + 0.26
 		var d := Vector2(cos(a), sin(a))
-		var perp := Vector2(-d.y, d.x)
-		ci.draw_line(pos, pos + d * r * 0.88, Color(ICE_CORE, 0.62), 3.4)
-		for s in [-1.0, 1.0]:
-			var mid: Vector2 = pos + d * r * 0.50
-			ci.draw_line(mid, mid + perp * r * 0.26 * s + d * r * 0.24, Color(ICE_CORE, 0.48), 2.6)
-			var mid2: Vector2 = pos + d * r * 0.74
-			ci.draw_line(mid2, mid2 + perp * r * 0.17 * s + d * r * 0.18, Color(FROST, 0.44), 2.0)
-		ci.draw_circle(pos + d * r * 0.88, r * 0.075, Color(ICE_CORE, 0.55))
+		_shard(ci, pos + d * (r * 0.94), d,
+			r * (0.20 + 0.06 * sin(gt * 1.7 + float(i))),
+			Color(ICE_CORE, 0.75), Color("#5aa8d4", 0.55))
 
-	# 中心亮点 + 一圈内芯
-	ci.draw_circle(pos, r * 0.30, Color(ICE_CORE, 0.30))
-	ci.draw_circle(pos, r * 0.15, Color(1.0, 1.0, 1.0, 0.70))
-
-	# 蓄势期：外圈一圈倒计时环，走满就开始放冰霜
+	# ── ⑥ 蓄势期：外圈倒计时环，走满就开始放冰霜
 	if world != null:
 		var left: float = clampf(1.0 - float(world.game_time) / maxf(warmup, 0.01), 0.0, 1.0)
 		if left > 0.0:
-			var rr: float = r + 15.0
-			ci.draw_arc(pos, rr, 0.0, TAU, 48, Color(1, 1, 1, 0.09), 7.0)
-			ci.draw_arc(pos, rr, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - left), 48,
+			var rq: float = r + 15.0
+			ci.draw_arc(pos, rq, 0.0, TAU, 48, Color(1, 1, 1, 0.09), 7.0)
+			ci.draw_arc(pos, rq, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - left), 48,
 				Color(FROST, 0.95), 7.0)
-			ci.draw_arc(pos, rr, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - left), 48,
+			ci.draw_arc(pos, rq, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - left), 48,
 				Color(1.0, 1.0, 1.0, 0.55), 2.4)
-		# 开打之后不再画常驻的范围圈：那圈线一直挂在那儿，画面上全是同心圆，
-		# 反而把冰霜荡出去的那一下盖住了。范围靠「放的那一下」自己说明
+
+
+# 把贴图按圆形贴上去：不用 clip，直接 N 边形 + 手算 UV
+func _draw_portrait(ci, tex: Texture2D, center: Vector2, rad: float,
+		uv_center: Vector2, uv_scale: float, mod: Color) -> void:
+	if tex == null:
+		return
+	var seg := 56
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	for i in seg:
+		var a: float = TAU * float(i) / float(seg)
+		var d := Vector2(cos(a), sin(a))
+		pts.append(center + d * rad)
+		uvs.append(uv_center + d * (uv_scale * 0.5))
+		cols.append(mod)
+	ci.draw_polygon(pts, cols, uvs, tex)
 
 
 func codex_intro() -> String:

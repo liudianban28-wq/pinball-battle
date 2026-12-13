@@ -323,7 +323,7 @@ func _boom_at(at: Vector2) -> void:
 			continue
 		if is_ally(o):
 			continue
-		if at.distance_to(o.pos) <= boom_radius + o.radius:
+		if at.distance_to(o.pos) <= boom_radius + o.hit_radius():
 			# ⚠ 伤害记在芙芙头上：召唤物不进结算表，记它自己等于白打
 			world.damage(o, boom_damage, self)
 

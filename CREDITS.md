@@ -43,3 +43,4 @@ Licensed for use under the KanaWorks Sakuga VFX license.
 
 - 引擎：**Godot Engine 4.7.2**（MIT）
 - 字体：使用 Godot 内置 fallback 字体，未额外引入第三方字体
+

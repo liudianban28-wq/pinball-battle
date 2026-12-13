@@ -769,6 +769,35 @@ func _run() -> void:
 	mage.barrier_t = 0.0
 	mage.cd_t = 0.0
 
+	# ── ⚠ 2026-12-13 用户报的 bug：「格挡激光时盾要始终朝向激光，现在走着走着就
+	#    背对或者侧对着了」。病根：beam_threat 以前只返回光柱上的【垂足】，
+	#    球偏在光柱旁边时那个点永远在【垂直方向】上，法战照着它举盾 = 横着挡光柱
+	var th2 = gun.beam_threat(Vector2(400, 450))       # 横向偏 50，还在威胁范围内
+	_check(th2 != null, "偏在光柱旁边（横偏 50）也算威胁")
+	_check(th2 != null and Vector2(th2["aim"]).distance_to(gun.pos) < 1.0,
+		"威胁里带上了炮口位置（定朝向用），不是只给垂足")
+	mage.pos = Vector2(400, 450)
+	mage.travel_speed = 0.0
+	mage.vel = Vector2.ZERO
+	mage.barrier_t = 3.0
+	mage.barrier_ang = 0.0            # 故意摆成背对，看它能不能自己转过去
+	gun.fire_time = 30.0              # 别让光柱中途熄了
+	gun.phase_t = 1.0
+	for _i in 60:                     # 1 秒；跟踪 300°/s，够转半圈
+		_tick(1.0 / 60.0)
+	var want_ang: float = (gun.pos - mage.pos).angle()
+	_check(absf(wrapf(mage.barrier_ang - want_ang, -PI, PI)) < 0.06,
+		"人偏在光柱旁边时盾也正对炮口（%.1f° / 该 %.1f°）"
+			% [rad_to_deg(mage.barrier_ang), rad_to_deg(want_ang)])
+	var foot_ang: float = (Vector2(400, 400) - mage.pos).angle()    # 老算法会指的方向
+	_check(absf(wrapf(foot_ang - want_ang, -PI, PI)) > 0.5,
+		"老的垂足方向和炮口方向差 %.0f°，所以这条确实在验修复"
+			% rad_to_deg(absf(wrapf(foot_ang - want_ang, -PI, PI))))
+	gun.fire_time = 3.0
+	mage.barrier_t = 0.0
+	mage.cd_t = 0.0
+	mage.pos = Vector2(400, 400)
+
 	# ── 大圣的棒子：还在【飞】的算可阻挡物
 	var DS = load("res://balls/dasheng.gd")
 	var dh = DS.new()
@@ -961,6 +990,51 @@ func _run() -> void:
 		_check(q._rainbow_fx.star_is_alive(q2), "屏障撤掉 → 流星不会被凭空吃掉")
 	if q._rainbow_fx != null and is_instance_valid(q._rainbow_fx):
 		q._rainbow_fx.stop()
+
+	# ═══════════ ㉘ 屏障能转向（用户 2026-12-13：「格挡盾不会转向，斩出来只朝一个方向」）═══════════
+	#   病根：interrupt_skill() 里多写了一行 `barrier_track = 0.0`，把【参数】打成 0，
+	#   被沉默/压制一次就永久不转，还顺着存档写回去了
+	print("\n[㉘] 屏障转向：压制之后照样能转")
+	mage.on_spawn()
+	mage.team = 1
+	mage.pos = Vector2(400, 400)
+	mage.barrier_track = 300.0
+	mage.combo_t = 999.0
+	var foe7 = _plain(Vector2(400, 150), 2)          # 正上方
+	foe7.hp = 9999.0
+	foe7.max_hp = 9999.0
+	foe7.travel_speed = 0.0
+	main.balls = [mage, foe7]
+
+	# ① 先吃一次压制 —— 以前这一下就把参数清零了
+	mage.interrupt_skill()
+	_check(is_equal_approx(mage.barrier_track, 300.0),
+		"压制一次之后「跟随转向速度」参数还在（实 %.0f，以前会被打成 0）" % mage.barrier_track)
+
+	# ② 立盾，朝右（错的），看它会不会自己转到正上方
+	mage.barrier_t = 3.0
+	mage.barrier_ang = 0.0
+	for _i in 60:
+		_tick(1.0 / 60.0)
+	_check(absf(wrapf(mage.barrier_ang - (-PI * 0.5), -PI, PI)) < 0.06,
+		"盾从 0° 转到正上方（实 %.1f°，该 -90°）" % rad_to_deg(mage.barrier_ang))
+
+	# ③ 目标换到正左方 → 继续跟着转（不是只在斩出去那一下对一次）
+	foe7.pos = Vector2(60, 400)
+	for _i in 60:
+		_tick(1.0 / 60.0)
+	_check(absf(wrapf(mage.barrier_ang - PI, -PI, PI)) < 0.06,
+		"敌人跑到正左方 → 盾跟着转过去（实 %.1f°，该 ±180°）" % rad_to_deg(mage.barrier_ang))
+
+	# ④ 参数填 0 才是「真的不转」——这是玩家自己的选择，不能被代码偷偷做掉
+	mage.barrier_track = 0.0
+	mage.barrier_ang = 0.0
+	foe7.pos = Vector2(400, 150)
+	for _i in 30:
+		_tick(1.0 / 60.0)
+	_check(absf(wrapf(mage.barrier_ang, -PI, PI)) < 0.01,
+		"参数填 0 时才真的固定不动（实 %.1f°）" % rad_to_deg(mage.barrier_ang))
+	mage.barrier_t = 0.0
 
 	print("")
 	if fails == 0:

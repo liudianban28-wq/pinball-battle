@@ -295,10 +295,14 @@ func update(dt: float) -> void:
 
 # 被压制时收招：连斩当场停、屏障当场撤（屏障挂着就等于免伤，不清压了也白压）。
 # 已经挥出去的拳（strikes）留着播完 —— 人被打断，拳头收不回来
+# ⚠⚠⚠ 这里【只许】清运行态，绝不许碰参数！以前多写了一行 `barrier_track = 0.0`，
+#   那是「屏障跟随转向速度」这个参数本身 —— 被沉默/压制一次就把玩家的数值打成 0，
+#   而且会顺着存档写回去，从此盾立起来只朝斩出去那个方向、再也不转
+#   （用户 2026-12-13 报的「格挡盾不会转向，斩出来只朝一个方向」就是它）。
+#   「压制期间别转」这件事由 update() 里 `if skill_blocked(): return` 负责，不需要动参数
 func interrupt_skill() -> void:
 	_abort_combo()
 	barrier_t = 0.0
-	barrier_track = 0.0
 	fx_t = -1.0
 	combo_t = 0.0
 
@@ -392,7 +396,7 @@ func _strike_damage(s: Dictionary, m: Dictionary) -> void:
 			continue
 		var d: Vector2 = b.pos - pos
 		var dist: float = d.length()
-		if dist - b.radius > near + reach or dist < 0.001:
+		if dist - b.hit_radius() > near + reach or dist < 0.001:
 			continue
 		if half < PI - 0.001 and absf(wrapf(d.angle() - ang, -PI, PI)) > half:
 			continue
@@ -479,13 +483,20 @@ func _scan_threat():
 			best = sp
 
 		# ── 激光：不是弹药，是持续的光柱，问一句「你现在是不是对着我开火」
+		#   ⚠⚠ 它返回的是 Dictionary（2026-12-13）：
+		#     at  = 光柱上离我最近的点 → 只用来排「哪一发更近」
+		#     aim = 炮口 → 盾朝它举
+		#   以前拿 at 定朝向，那个点是【垂足】，永远落在垂直于光柱的方向上，
+		#   于是盾就横着对光柱、走着走着还背过去 —— 用户报的就是这个
 		if b.has_method("beam_threat"):
 			var th = b.beam_threat(pos)
 			if th != null:
-				var d3: float = (th as Vector2).distance_to(pos)
+				var b_at: Vector2 = th["at"] if th is Dictionary else Vector2(th)
+				var b_aim: Vector2 = th["aim"] if th is Dictionary else Vector2(th)
+				var d3: float = b_at.distance_to(pos)
 				if d3 <= best_d:
 					best_d = d3
-					best = th
+					best = b_aim
 	return best
 
 
@@ -503,7 +514,7 @@ func _nearest_foe(dist: float):
 	for b in foe_pool():
 		if b == self or b.is_gone() or is_ally(b):
 			continue
-		var d: float = pos.distance_to(b.pos) - b.radius - radius
+		var d: float = pos.distance_to(b.pos) - b.hit_radius() - radius
 		if d < best_d:
 			best_d = d
 			best = b
@@ -533,7 +544,7 @@ func _hit_fan(ang: float) -> void:
 			continue
 		var d: Vector2 = b.pos - pos
 		var dist: float = d.length()
-		if dist > reach + b.radius or dist < 0.001:
+		if dist > reach + b.hit_radius() or dist < 0.001:
 			continue
 		if absf(wrapf(d.angle() - ang, -PI, PI)) > half:
 			continue

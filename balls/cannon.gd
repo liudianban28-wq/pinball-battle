@@ -285,20 +285,23 @@ func _beam_damage() -> void:
 func _in_beam(b, cut: float = INF) -> bool:
 	var ap: Vector2 = b.pos - pos
 	var along: float = ap.dot(aim_dir)
-	if along + b.radius < 0.0:
+	if along + b.hit_radius() < 0.0:
 		return false      # 在炮口后面
 	# 整个球都落在屏障外面：墙后面打不到
-	if along - b.radius > cut:
+	if along - b.hit_radius() > cut:
 		return false
 	var perp: float = absf(ap.dot(Vector2(-aim_dir.y, aim_dir.x)))
 	# 用「当前这一刻」的宽度判定，粗细变化到哪伤害范围就到哪
-	return perp <= _cur_width() * 0.5 + b.radius
+	return perp <= _cur_width() * 0.5 + b.hit_radius()
 
 
 # ── 给法战球的格挡判定用：这条光柱算不算朝 at 打过来 ──────────
-# 返回 Vector2 = 光柱上离 at 最近的那个点（法战拿它定举盾朝向）；null = 没在开火 / 没对着它。
-# ⚠ 用 duck typing 暴露（法战那边 has_method("beam_threat") 探测），
-#   以后别的球做激光也照这个签名实现就能被格挡。
+# 返回 Dictionary，null = 没在开火 / 没对着它：
+#   at  = 光柱上离 at 最近的那个点 —— 只用来排「哪一发更近」，【不能】拿来定盾的朝向
+#   aim = 炮口（也就是光柱的源头）—— 盾朝它举
+# ⚠⚠ 2026-12-13 用户：「格挡盾要始终朝向激光，现在走着走着就背对或者侧对着」。
+#   病根就在这：以前只返回 foot，那是【垂足】—— 球偏在光柱旁边时，foot 永远在垂直于
+#   光柱的方向上，法战照着它举盾就等于横着挡光柱。朝向必须给炮口，距离判定才用垂足。
 func beam_threat(at: Vector2):
 	if phase != PH_FIRE:
 		return null
@@ -316,11 +319,7 @@ func beam_threat(at: Vector2):
 	if perp > _cur_width() * 0.5 + 60.0:
 		return null
 	var foot: Vector2 = pos + aim_dir * along
-	# 光柱正打在球心上 → 最近点就是它自己，方向退化成 0°。
-	# 这时改成【朝炮口】举盾：那个方向上的屏障点正好压在光柱上，照样挡得住
-	if foot.distance_to(at) < 1.0:
-		return pos
-	return foot
+	return {"at": foot, "aim": pos}
 
 
 # ── 法战球的屏障（名单内）：激光碰到屏障就像碰到墙，光柱当场被截断。

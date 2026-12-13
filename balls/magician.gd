@@ -182,7 +182,7 @@ func _tick_threads(dt: float, source = null) -> void:
 				continue
 			var rel: Vector2 = b.pos - a
 			var along := rel.dot(dir)
-			var rr: float = b.radius + thread_radius
+			var rr: float = b.hit_radius() + thread_radius
 			var disc := rr * rr - (rel.length_squared() - along * along)
 			if disc < 0.0:
 				continue
@@ -200,6 +200,11 @@ func _tick_threads(dt: float, source = null) -> void:
 			_impacts.append({"pos": a + dir * best, "age": 0.0, "target": weakref(hit), "phase": float(i) * 2.1})
 			_threads.remove_at(i)
 		else:
+			# 囚笼壁也是墙（2026-12-12）：线撞上去就断，别穿过去
+			#   ⚠ 只问 contact_props，不碰法战屏障的名单（那是 barrier_block 的活）
+			if source.blocked_by_props(a, z):
+				_threads.remove_at(i)
+				continue
 			shot.pos = z
 			shot.left -= reach
 			var arena: Rect2 = world.ARENA

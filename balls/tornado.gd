@@ -54,6 +54,12 @@ var squash_flat := 0.74
 # ── 运行时状态
 var phase: int = Phase.NORMAL
 var phase_t := 0.0             # 当前阶段过了多久
+
+# 强化时身体缩到原来的几倍。
+#   ⚠⚠ 这一个数【同时】管子两件事：画多大（draw_extra）和好打多大（hit_radius）。
+#   2026-12-11 用户报的 bug：以前只把画缩了，命中判定还按整个 radius 算，
+#   精灵的箭明明从外面飞过去也能打到 —— 两处必须用同一个常量，绝不许各写各的
+const VORTEX_BODY_SCALE := 0.5
 var huff_t := 0.0              # 距下一次呼气
 var huff_count := 0            # 呼了几口（够 charge_at 就进强化）
 var blow := -1.0               # 一次呼气的动画进度 0..1，-1 = 没在呼
@@ -62,6 +68,7 @@ var huff_hit: Dictionary = {}  # 这一口气打过谁（每人最多一次）
 var _huff_landed := false      # 这一口气有没有真的吹到过人
 var _vortex_landed := false    # 这一次龙卷有没有真的绞到过人
 var spin_ang := 0.0            # 自身旋转相位（强化时转起来）
+var vis_t := 0.0               # 纯视觉计时：平时也让气旋缓慢自转（不参与任何判定）
 
 var puffs: Array = []          # 呼气：每口 {o, seed, t}
 var victims: Dictionary = {}   # 被卷住的人：球 → {ang, r, dmg_t}
@@ -247,7 +254,7 @@ func _huff_sweep() -> void:
 			continue
 		var dv: Vector2 = b.pos - pos
 		var dist: float = dv.length()
-		if dist > huff_range + b.radius:
+		if dist > huff_range + b.hit_radius():
 			continue
 		huff_hit[b] = true
 		# 一口气吹到几个人都只算一次命中
@@ -296,7 +303,7 @@ func _enter_vortex() -> void:
 		for b in world.balls:
 			if b == self or b.is_gone() or is_ally(b):
 				continue
-			if pos.distance_to(b.pos) <= vortex_radius + b.radius:
+			if pos.distance_to(b.pos) <= vortex_radius + b.hit_radius():
 				_grab(b)
 
 
@@ -323,7 +330,7 @@ func _update_vortex(dt: float) -> void:
 	for b in world.balls:
 		if b == self or b.is_gone() or is_ally(b):
 			continue
-		if pos.distance_to(b.pos) <= vortex_radius + b.radius:
+		if pos.distance_to(b.pos) <= vortex_radius + b.hit_radius():
 			_grab(b)
 
 	var keep: Dictionary = {}
@@ -334,7 +341,7 @@ func _update_vortex(dt: float) -> void:
 		var dv: Vector2 = b.pos - pos
 		var d: float = dv.length()
 		# 跑出龙卷外了就放掉（别把远处的人硬拽回来）
-		if d > vortex_radius + b.radius:
+		if d > vortex_radius + b.hit_radius():
 			continue
 
 		# 伤害频率跟着转速走：转得快就挨打得勤。
@@ -590,34 +597,77 @@ func draw_extra(ci, _font) -> void:
 	if not alive:
 		return
 
-	var vs: float = 0.5 if phase == Phase.VORTEX else 1.0   # 强化时身体缩一半
+	var vs: float = VORTEX_BODY_SCALE if phase == Phase.VORTEX else 1.0   # 强化时身体缩一半
 	var r: float = radius * vs
-	var sx: float = _body_sx()
+	var sx: float = _body_sx()                  # 吸气/呼气的高低形变
 	var sy: float = 1.0 / maxf(sx, 0.05)
-	# 强化时身体也跟着转（椭圆的长轴跟着旋）；平时长轴横着
+	# 强化时身体跟着真实转速旋（椭圆长轴也转）；平时长轴横着
 	var rot: float = spin_ang if phase == Phase.VORTEX else 0.0
+	# 气旋相位：强化时跟真实转速，平时慢慢自转（纯视觉）
+	var spin: float = spin_ang if phase == Phase.VORTEX else vis_t * 0.75
+	# 吸气进度 0（平静）→ 1（吸满）：气丝往里收、涡眼变亮
+	var k_suck := 0.0
+	if blow >= 0.0 and blow < 0.42:
+		k_suck = blow / 0.42
 
-	# 外面一圈气
-	_ellipse_rot(ci, pos, r * sx * 1.22, r * sy * 1.22, rot, Color(WIND, 0.16))
-	# 身体
+	# ── ① 贴地暗影：让球站在地上，而不是浮在场地里 ──
+	_ellipse_rot(ci, pos + Vector2(0.0, r * 0.96), r * sx * 0.86, r * sy * 0.24, 0.0,
+		Color(0.04, 0.10, 0.17, 0.30))
+
+	# ── ② 外面两圈毛边气雾 ──
+	#   ⚠ 用 _mist（半径抖动的多边形）而不是正圆：几层正圆叠在一起，
+	#     最外圈就是一道干净的圆弧，看着像一张灰饼。抖动是确定哈希，不会闪
+	_mist(ci, r * (1.38 + 0.05 * k_suck), Color(WIND, 0.060), 7.3)
+	_mist(ci, r * (1.12 + 0.04 * k_suck), Color(SKY, 0.055), 19.1)
+
+	# ── ③ 球体：四层同心椭圆叠出体积（深边 → 主色 → 受光 → 亮核）──
+	#   光从左上来：每层往左上偏一点，偏得越多越靠核
+	_ellipse_rot(ci, pos, r * sx * 1.07, r * sy * 1.07, rot, Color(DEEP, 0.70))
 	_ellipse_rot(ci, pos, r * sx, r * sy, rot, color)
-	# 内芯：偏亮的一道，撑出体积
-	_ellipse_rot(ci, pos, r * sx * 0.62, r * sy * 0.62, rot, Color(SKY, 0.22))
+	# 下半压暗：只有上半亮会像个肥皂泡，底下得有阴影才"实"
+	_ellipse_rot(ci, pos + Vector2(0.0, r * 0.30 * sy), r * sx * 0.92, r * sy * 0.62, rot,
+		Color(DEEP, 0.22))
+	_ellipse_rot(ci, pos + Vector2(-r * 0.13 * sx, -r * 0.17 * sy),
+		r * sx * 0.60, r * sy * 0.60, rot, Color(SKY, 0.24))
+	_ellipse_rot(ci, pos + Vector2(-r * 0.21 * sx, -r * 0.27 * sy),
+		r * sx * 0.30, r * sy * 0.30, rot, Color(CORE_C, 0.15))
 
-	# 身体上盘着的旋风纹：跟着旋臂的方向卷
-	for i in 3:
-		var a0: float = rot * 1.6 + TAU * float(i) / 3.0
+	# ── ④ 气旋纹：六条细螺旋，从外缘卷向中心 ──
+	#   ⚠ 一条一次 draw_polyline_colors 画完（不分段）：分段画会在接缝处留下亮暗台阶
+	#   ⚠ 宽度交替 1.4 / 2.3，六条才有层次；全给一样的粗细就是一盘蚊香
+	var seg := 14
+	for i in 8:
+		var a0: float = spin + TAU * float(i) / 8.0
 		var pts := PackedVector2Array()
-		var seg := 10
+		var cols := PackedColorArray()
+		pts.resize(seg + 1)
+		cols.resize(seg + 1)
 		for j in seg + 1:
 			var u: float = float(j) / float(seg)
-			var a: float = a0 + u * TAU * 0.62
-			var rr: float = r * (0.86 - 0.52 * u)
-			pts.append(pos + Vector2(cos(a) * rr * sx, sin(a) * rr * sy))
-		for j in seg:
-			var c0: Vector2 = pts[j]
-			var c1: Vector2 = pts[j + 1]
-			ci.draw_line(c0, c1, Color(CORE_C, 0.30), 2.2)
+			var a: float = a0 + u * TAU * 0.85
+			# 半径收得越来越快：看着是往中心卷，不是等距螺旋
+			var rr: float = r * (0.95 - 0.78 * u * (0.35 + 0.65 * u))
+			pts[j] = pos + Vector2(cos(a) * rr * sx, sin(a) * rr * sy)
+			cols[j] = Color(CORE_C, (0.07 + 0.26 * pow(u, 1.5)) * (1.0 - 0.30 * k_suck))
+		ci.draw_polyline_colors(pts, cols, 1.3 + 0.5 * float(i % 2))
+
+	# ── ⑤ 涡眼：偏上那一小块「往内塌」的亮口，整颗球的标识 ──
+	var eye: Vector2 = pos + Vector2(-r * 0.04 * sx, -r * 0.30 * sy)
+	var er: float = r * (0.29 + 0.04 * k_suck)
+	_ellipse_rot(ci, eye, er * sx * 1.20, er * sy * 0.88, rot, Color(DEEP, 0.62))
+	_ellipse_rot(ci, eye, er * sx * 0.74, er * sy * 0.52, rot, Color(SKY, 0.40))
+	_ellipse_rot(ci, eye, er * sx * 0.32, er * sy * 0.22, rot, Color(CORE_C, 0.80 + 0.15 * k_suck))
+
+	# ── ⑥ 绕球转的碎屑：四小团气，各自轨道略不同 ──
+	#   ⚠ y 方向压到 0.62：不压就是四条水平直线上的点，压了才有「绕着球转」的俯视感
+	for i in 4:
+		var a: float = spin * 1.5 + TAU * float(i) / 4.0
+		var rorb: float = r * (1.16 + 0.10 * sin(spin * 0.7 + float(i) * 2.1))
+		var pp: Vector2 = pos + Vector2(cos(a) * rorb * sx, sin(a) * rorb * 0.62 * sy)
+		var sz: float = r * (0.090 + 0.035 * _h(float(i) * 3.7))
+		_ellipse_rot(ci, pp, sz * 2.4, sz * 1.40, a, Color(DEEP, 0.26))
+		_ellipse_rot(ci, pp, sz * 1.35, sz * 0.82, a, Color(SKY, 0.40))
+		_ellipse_rot(ci, pp, sz * 0.70, sz * 0.44, a, Color(CORE_C, 0.62))
 
 	if flash > 0.02:
 		_ellipse_rot(ci, pos, r * sx, r * sy, rot, Color(1, 1, 1, 0.30 * flash))
@@ -627,6 +677,12 @@ func draw_extra(ci, _font) -> void:
 #   吸气（前 42%）横向一路压到 1/squash_tall → 竖着鼓起来 = 高瘦
 #   呼气        横向猛地张开 squash_flat   → 竖着压下去 = 低矮
 #   收招        弹回正圆
+# 图标整体缩放：本体最外到 1.30r（气雾）、碎屑轨道 1.26r，
+#   ⚠ 默认 1.0 会让气雾和碎屑被球库格子裁掉，看着是个缺角球
+func icon_margin() -> float:
+	return 1.34
+
+
 func _body_sx() -> float:
 	if blow < 0.0:
 		return 1.0
@@ -746,6 +802,8 @@ func _update_fx(dt: float) -> void:
 		if float(p["t"]) < BLOW_LIFE:
 			kp.append(p)
 	puffs = kp
+	# 纯视觉自转：平时气旋也在慢慢卷（强化时用 spin_ang 的真实转速）
+	vis_t += dt
 
 
 # 便宜的确定哈希：同一个输入永远给同一个 0~1 的数。
@@ -768,6 +826,13 @@ func phase_text() -> String:
 	if phase == Phase.VORTEX:
 		return "龙卷 · 剩 %.1fs" % maxf(vortex_time - phase_t, 0.0)
 	return "呼气 · 第 %d/%d 口" % [huff_count, maxi(1, int(round(charge_at)))]
+
+
+# 命中圈：强化时真的变好打（缩一半），跟画出来的身体一致。
+#   ⚠ 只影响「挨打」，不影响物理顶撞（collision_radius 还是整个 radius）——
+#   这一条是故意的：身体缩了但气旋的推力还在，别让别的球贴进风里
+func hit_radius() -> float:
+	return radius * (VORTEX_BODY_SCALE if phase == Phase.VORTEX else 1.0)
 
 
 func codex_intro() -> String:

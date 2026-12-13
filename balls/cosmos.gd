@@ -389,7 +389,7 @@ func _bomb_hit(p: Vector2):
 	for b in foe_pool():
 		if b == self or b.is_gone() or is_ally(b):
 			continue
-		if p.distance_to(b.pos) <= br + b.radius:
+		if p.distance_to(b.pos) <= br + b.hit_radius():
 			return b
 	return null
 
@@ -448,7 +448,7 @@ func _dot_pull(p: Vector2, dt: float) -> void:
 			continue
 		var d: Vector2 = p - b.pos
 		var dist: float = d.length()
-		if dist < 1.0 or dist > reach + b.radius:
+		if dist < 1.0 or dist > reach + b.hit_radius():
 			continue
 		# 已经到内圈就不拽了
 		if dist <= stop_r:
@@ -487,7 +487,7 @@ func _dot_tick_at(p: Vector2) -> void:
 	for b in foe_pool():
 		if b == self or b.is_gone() or is_ally(b):
 			continue
-		if p.distance_to(b.pos) <= dot_radius + b.radius:
+		if p.distance_to(b.pos) <= dot_radius + b.hit_radius():
 			# 奇点是按 tick 磨血的持续伤害 → 不进残影血条
 			world.damage(b, dot_damage, self, "dot")
 
@@ -500,7 +500,7 @@ func _explode(p: Vector2) -> void:
 	for b in foe_pool():
 		if b == self or b.is_gone() or is_ally(b):
 			continue
-		if p.distance_to(b.pos) <= blast_radius + b.radius:
+		if p.distance_to(b.pos) <= blast_radius + b.hit_radius():
 			world.damage(b, blast_damage, self)
 
 

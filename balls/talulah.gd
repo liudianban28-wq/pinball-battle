@@ -386,7 +386,7 @@ func _start_burst() -> void:
 func _melee_reach() -> float:
 	var both: float = radius
 	if _target != null:
-		both += _target.radius
+		both += _target.hit_radius()
 	return maxf(atk_range, both + 12.0)
 
 
@@ -685,7 +685,7 @@ func _hit_at(at: Vector2, thick: float):
 	for b in foe_pool():
 		if b == self or b.is_gone() or is_ally(b):
 			continue
-		if at.distance_to(b.pos) <= b.radius + r:
+		if at.distance_to(b.pos) <= b.hit_radius() + r:
 			return b
 	return null
 

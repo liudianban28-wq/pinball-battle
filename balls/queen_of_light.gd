@@ -994,9 +994,9 @@ func _beam_line_hit(grp: Dictionary, ln: Dictionary, f: float) -> void:
 		var rel: Vector2 = t.pos - a
 		var u: float = rel.dot(d)
 		# 传导头还没扫到它 / 已经扫过去了就算挨过 —— 两头都用球半径放宽
-		if u > head + t.radius or u < -t.radius - 4.0:
+		if u > head + t.hit_radius() or u < -t.hit_radius() - 4.0:
 			continue
-		if absf(rel.dot(nrm)) > maxf(beam_width, 1.0) + t.radius:
+		if absf(rel.dot(nrm)) > maxf(beam_width, 1.0) + t.hit_radius():
 			continue
 		hit[t] = true
 		if world.damage(t, maxf(beam_damage, 0.0) * lowhp_dmg_mult(), self):
@@ -1065,7 +1065,7 @@ func _detect(dt: float) -> void:
 		# 挨打间隔一直在走，没被覆盖也在走（不然下次一进刃就白送一下）
 		var cd: float = maxf(float(_hurt_cd.get(t, 0.0)) - dt, 0.0)
 		var is_pin: bool = t.get("is_pin_proxy") == true
-		var n: int = _blades_on(dv.angle(), r_px, t.radius * zoom, len_px, gap_px, is_pin)
+		var n: int = _blades_on(dv.angle(), r_px, t.hit_radius() * zoom, len_px, gap_px, is_pin)
 		if n > 0 and cd <= 0.0:
 			hit_multi_max = maxi(hit_multi_max, n)
 			var dmg: float = hit_damage(n)

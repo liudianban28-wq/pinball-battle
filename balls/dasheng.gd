@@ -319,7 +319,7 @@ func _staff_hit(s):
 			continue
 		if not _is_foe(o):
 			continue
-		if p.distance_to(o.pos) <= maxf(staff_r, 1.0) + o.radius:
+		if p.distance_to(o.pos) <= maxf(staff_r, 1.0) + o.hit_radius():
 			return o
 	return null
 
@@ -353,7 +353,7 @@ func _spin_damage(s, elapsed: float) -> void:
 			continue
 		if not _is_foe(o):
 			continue
-		if p.distance_to(o.pos) > sr + o.radius:
+		if p.distance_to(o.pos) > sr + o.hit_radius():
 			continue
 		# ⚠ 这一下【不算命中率】：「原地转圈」是持续效果，不是「砸中」，
 		#   分子只给真正的砸人那一下。

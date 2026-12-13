@@ -261,7 +261,7 @@ func _tick_elbow() -> void:
 		# 已经被定住 / 已经在被击退的，不肘：前者推不动，后者人会飞歪
 		if b.stays_still() or b.launched_now():
 			continue
-		var gap: float = pos.distance_to(b.pos) - radius - b.radius
+		var gap: float = pos.distance_to(b.pos) - radius - b.hit_radius()
 		if gap <= reach and gap < best_d:
 			best = b
 			best_d = gap
@@ -337,6 +337,7 @@ func _tick_launch(dt: float) -> void:
 	if step <= 0.0001:
 		_end_launch()
 		return
+	var from_pos: Vector2 = tgt.pos
 	var want: Vector2 = tgt.pos + _hit_dir * step
 
 	# ① 撞墙：反弹，不结束（用户要求「持续碰撞反弹」，撞一下就停是 bug）
@@ -364,6 +365,20 @@ func _tick_launch(dt: float) -> void:
 		if (bx or by) and _bounce_cd <= 0.0:
 			world.damage(tgt, maxf(wall_damage, 0.0), self)
 			_bounce_cd = 0.06
+
+		# ①.5 撞笼壁：2026-12-11 用户「曼巴肘击其他球到囚笼壁上为什么会粘住？而不是反弹」
+		#   ⚠⚠ 根因：我们的位移是【状态驱动】的（want = tgt.pos + _hit_dir * step 然后直接写 pos），
+		#     球身上的 vel 压根没人看；而笼壁 _resolve() 只会反弹 b.vel —— 弹了也白弹，
+		#     下一帧 _hit_dir 又把它拱回墙里，看上去就是「粘在笼壁上」。
+		#     所以这里必须把 want 和 _hit_dir 一起交给笼壁修，跟撞场地墙同一套结算。
+		var sr: Dictionary = shove_off_props(from_pos, want, float(tgt.collision_radius()), _hit_dir)
+		if bool(sr["hit"]):
+			want = sr["pos"]
+			_hit_dir = sr["dir"]
+			want = Vector2(clampf(want.x, lim.position.x, lim.end.x), clampf(want.y, lim.position.y, lim.end.y))
+			if _bounce_cd <= 0.0:
+				world.damage(tgt, maxf(wall_damage, 0.0), self)
+				_bounce_cd = 0.06
 
 		# ② 撞到别的球：按两边质量算，不是像撞墙一样一律弹回来
 		#   （用户 2026-11-09：「第二段途中撞到球不应该按照正常的质量计算碰撞结果吗」）

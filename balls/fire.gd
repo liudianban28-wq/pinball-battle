@@ -169,7 +169,7 @@ func _tick_fire(dt: float, rt: float) -> void:
 	for b in foe_pool():
 		if b == self or b.is_gone() or is_ally(b):
 			continue
-		if not _on_fire(b.pos, b.radius):
+		if not _on_fire(b.pos, b.hit_radius()):
 			continue
 		# 火路每 BURN_TICK 秒烧一次，是持续伤害 → 不进残影血条
 		world.damage(b, fire_damage, self, "dot")
@@ -230,7 +230,7 @@ func _blast(layers: int, center: Vector2) -> void:
 	for b in foe_pool():
 		if b == self or b.is_gone() or is_ally(b):
 			continue
-		if b.pos.distance_to(center) > R + b.radius:
+		if b.pos.distance_to(center) > R + b.hit_radius():
 			continue
 		world.damage(b, dmg, self)
 		# ⚠ 这里【故意不清层】—— 想恢复「一炸冲干净」的旧手感，在下一行补 b.clear_burn()

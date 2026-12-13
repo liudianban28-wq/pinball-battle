@@ -32,7 +32,25 @@ var phase1_hold := 5.0            # 到达上限后再保持几秒才转阶段
 var phase2_interval_base := 4.0   # 开局间隔
 var phase2_interval_min := 1.5    # 上限攻速
 var phase2_accel := 3.0           # 加速到上限要用几秒
-var sky_every := 1                # 二阶段每几次出手砸一次地（1＝每次都砸，0＝不砸纯挥剑）
+var sky_every := 1                # 二阶段 · 近战够不着人时才举剑砸地（0＝永不砸，只出剑法）
+
+# ── 二阶段剑招（2026-12-12 用户：二阶段可以用剑刺或挥砍，比一阶段弱一些）──
+#   ⚠ 这两个都比一阶段的 swing_* 弱：二阶段的强度主要给天降巨剑，
+#     普通剑招只是「砸地之间还有东西在动」，不能和天降一个量级。
+var p2_swing_range := 210.0      # 二阶段挥砍 · 够到多远
+var p2_swing_damage := 1.8       # 二阶段挥砍 · 伤害
+var p2_swing_deg := 110.0        # 二阶段挥砍 · 扇形张角（度）
+var poke_chance := 0.5           # 二阶段出手时用「剑刺」的比例（0＝全挥砍，1＝全刺）
+var poke_damage := 2.2           # 剑刺 · 伤害
+var poke_range := 260.0          # 剑刺 · 刺多远
+var poke_width := 24.0           # 剑刺 · 判定半宽（等于剑尖那一段的粗细）
+var poke_time := 0.30            # 剑刺 · 画面时长（残影留多久）
+
+# ── 二阶段两种剑招各自的攻速（2026-12-13 用户：挥砍和刺的攻速要能单独设置）──
+#   ⚠ 0 = 跟着 phase2_interval_base/min/accel 那条加速曲线走（老手感不变）；
+#     填了正数就固定按这个秒数出手，曲线对那一招不再生效
+var p2_swing_interval := 0.0     # 二阶段挥砍 · 每次间隔（秒，0＝跟曲线）
+var poke_interval := 0.0         # 剑刺 · 每次间隔（秒，0＝跟曲线）
 
 # ② 天降附带定身：二阶段被打中的人，扣血同时原地站一会儿（速度打成 0）
 var sky_root_time := 0.5          # 被打中定身几秒（0＝不定身）
@@ -49,10 +67,9 @@ var sky_damage := 5.0         # 范围内吃多少
 var sky_charge := 0.5         # 举剑蓄力多久才砸
 var sky_fall := 0.22           # 巨剑下落那一下多久
 
-# 圣剑外形（球身上握着那一把，只受这三个管）
+# 圣剑外形（球身上握着那一把，只受这两个管。以前还有个「整体缩放」，跟长/粗三重重复，已删）
 var blade_len := 100.0         # 剑多长
 var blade_width := 12.0        # 剑身多宽 = 多粗
-var blade_scale := 1.0         # 整体缩放，省得一个个改
 
 # ② 圣光：从剑上发出来的那道光
 #   ⚠ 光柱的起点是【剑尖】、方向是【剑的朝向】、粗细跟着【剑身宽】走，
@@ -81,17 +98,23 @@ var sky_target := Vector2.ZERO
 var sky_drop := -1.0           # 巨剑下落进度 0..1，-1 = 没在落
 var sky_hit_done := false
 
-var slashes: Array = []        # 挥剑的残影 {o, dir, t}
-var shocks: Array = []         # 落地冲击圈 {p, t}
+var slashes: Array = []        # 挥剑的残影 {o, dir, t, range, deg}
+var thrusts: Array = []        # 剑刺的残影 {o, dir, t, len}
 var mists: Array = []          # 雾化圣光 {t}
 var crashes: Array = []        # 砸地冲击 {p, t}
 var debris: Array = []         # 砸地飞溅的碎石 {p, v, t, r}
 
 const SLASH_LIFE := 0.30
-const SHOCK_LIFE := 0.55
 const MIST_LIFE := 0.60        # 雾化圣光散开要多久
 const CRASH_LIFE := 0.85       # 砸地冲击余波多长
 const DEBRIS_LIFE := 0.75
+
+# 上一次真出的招 —— 决定下一手等多久（两种剑招各自的攻速靠它挑）
+const MOVE_NONE := 0
+const MOVE_SWING := 1
+const MOVE_POKE := 2
+const MOVE_SKY := 3
+var last_move: int = MOVE_NONE
 
 
 func _init() -> void:
@@ -121,7 +144,6 @@ func on_spawn() -> void:
 	sky_drop = -1.0
 	sky_hit_done = false
 	slashes.clear()
-	shocks.clear()
 	mists.clear()
 	crashes.clear()
 	debris.clear()
@@ -145,29 +167,45 @@ func interrupt_skill() -> void:
 func param_defs() -> Array:
 	var d := super.param_defs()
 	d.append_array([
-		{"key": "phase1_interval_base", "label": "① 挥剑 · 开局间隔（秒）", "type": "num", "min": 0.2, "max": 10.0, "step": 0.1},
-		{"key": "phase1_interval_min", "label": "① 挥剑 · 上限攻速（最快间隔，秒）", "type": "num", "min": 0.05, "max": 5.0, "step": 0.05},
-		{"key": "phase1_accel", "label": "① 挥剑 · 加速到上限要用几秒", "type": "num", "min": 0.0, "max": 60.0, "step": 0.5},
-		{"key": "phase1_hold", "label": "① 挥剑 · 到顶后保持几秒再转阶段", "type": "num", "min": 0.0, "max": 60.0, "step": 0.5},
-		{"key": "phase2_interval_base", "label": "② 天降 · 开局间隔（秒）", "type": "num", "min": 0.2, "max": 10.0, "step": 0.1},
-		{"key": "phase2_interval_min", "label": "② 天降 · 上限攻速（最快间隔，秒）", "type": "num", "min": 0.05, "max": 5.0, "step": 0.05},
-		{"key": "phase2_accel", "label": "② 天降 · 加速到上限要用几秒", "type": "num", "min": 0.0, "max": 60.0, "step": 0.5},
-		{"key": "sky_every", "label": "出手 · 二阶段每几次出手砸一次地（0＝不砸）", "type": "num", "min": 0.0, "max": 10.0, "step": 1.0},
-		{"key": "sky_root_time", "label": "② 天降 · 打中的人定身几秒（0＝不定）", "type": "num", "min": 0.0, "max": 10.0, "step": 0.1},
-		{"key": "swing_range", "label": "① 挥剑 · 够到多远", "type": "num", "min": 40.0, "max": 800.0, "step": 10.0},
-		{"key": "swing_deg", "label": "① 挥剑 · 扇形张角（度）", "type": "num", "min": 10.0, "max": 350.0, "step": 5.0},
-		{"key": "swing_damage", "label": "① 挥剑 · 伤害", "type": "num", "min": 0.0, "max": 200.0, "step": 0.1},
-		{"key": "sky_range", "label": "② 天降 · 范围半径", "type": "num", "min": 40.0, "max": 900.0, "step": 10.0},
-		{"key": "sky_damage", "label": "② 天降 · 伤害", "type": "num", "min": 0.0, "max": 300.0, "step": 0.5},
-		{"key": "sky_charge", "label": "② 天降 · 举剑蓄力（秒）", "type": "num", "min": 0.1, "max": 5.0, "step": 0.05},
-		{"key": "blade_len", "label": "身上剑 · 长度", "type": "num", "min": 20.0, "max": 400.0, "step": 5.0},
-		{"key": "blade_width", "label": "身上剑 · 粗（剑身宽）", "type": "num", "min": 3.0, "max": 80.0, "step": 1.0},
-		{"key": "blade_scale", "label": "身上剑 · 整体缩放", "type": "num", "min": 0.3, "max": 3.0, "step": 0.05},
-		{"key": "beam_len", "label": "圣光 · 剑尖射出的光柱有多长", "type": "num", "min": 40.0, "max": 1600.0, "step": 20.0},
-		{"key": "beam_width", "label": "圣光 · 光柱多粗（× 剑身宽）", "type": "num", "min": 0.05, "max": 4.0, "step": 0.05},
-		{"key": "blade_glow", "label": "圣光 · 举剑/砸剑时剑发多亮（0＝不亮）", "type": "num", "min": 0.0, "max": 2.0, "step": 0.05},
-		{"key": "blade_glow_idle", "label": "圣光 · 二阶段平时剑身上的底光", "type": "num", "min": 0.0, "max": 1.0, "step": 0.05},
-		{"key": "sky_blade_glow", "label": "圣光 · 天上巨剑发多亮（0＝不亮）", "type": "num", "min": 0.0, "max": 2.0, "step": 0.05},
+		# ── ① 一阶段 · 挥剑 ──────────────────────────────
+		{"key": "phase1_interval_base", "label": "开局间隔（秒）", "type": "num", "min": 0.2, "max": 10.0, "step": 0.1, "group": G_P1},
+		{"key": "phase1_interval_min", "label": "上限攻速（最快间隔，秒）", "type": "num", "min": 0.05, "max": 5.0, "step": 0.05, "group": G_P1},
+		{"key": "phase1_accel", "label": "加速到上限要用几秒", "type": "num", "min": 0.0, "max": 60.0, "step": 0.5, "group": G_P1},
+		{"key": "phase1_hold", "label": "到顶后保持几秒再转阶段", "type": "num", "min": 0.0, "max": 60.0, "step": 0.5, "group": G_P1},
+		{"key": "swing_range", "label": "够到多远", "type": "num", "min": 40.0, "max": 800.0, "step": 10.0, "group": G_P1},
+		{"key": "swing_deg", "label": "扇形张角（度）", "type": "num", "min": 10.0, "max": 350.0, "step": 5.0, "group": G_P1},
+		{"key": "swing_damage", "label": "伤害", "type": "num", "min": 0.0, "max": 200.0, "step": 0.1, "group": G_P1},
+
+		# ── ② 二阶段 · 天降 ──────────────────────────────
+		{"key": "phase2_interval_base", "label": "★ 出手节奏 · 开局间隔（秒）", "type": "num", "min": 0.2, "max": 10.0, "step": 0.1, "group": G_SKY},
+		{"key": "phase2_interval_min", "label": "★ 出手节奏 · 上限攻速（最快间隔，秒）", "type": "num", "min": 0.05, "max": 5.0, "step": 0.05, "group": G_SKY},
+		{"key": "phase2_accel", "label": "出手节奏 · 加速到上限要用几秒", "type": "num", "min": 0.0, "max": 60.0, "step": 0.5, "group": G_SKY},
+		{"key": "sky_every", "label": "★ 近战够不着人才砸地（0＝永不砸，只出剑法）", "type": "num", "min": 0.0, "max": 1.0, "step": 1.0, "group": G_SKY},
+		{"key": "sky_range", "label": "范围半径", "type": "num", "min": 40.0, "max": 900.0, "step": 10.0, "group": G_SKY},
+		{"key": "sky_damage", "label": "伤害", "type": "num", "min": 0.0, "max": 300.0, "step": 0.5, "group": G_SKY},
+		{"key": "sky_charge", "label": "举剑蓄力（秒）", "type": "num", "min": 0.1, "max": 5.0, "step": 0.05, "group": G_SKY},
+		{"key": "sky_root_time", "label": "打中的人定身几秒（0＝不定）", "type": "num", "min": 0.0, "max": 10.0, "step": 0.1, "group": G_SKY},
+
+		# ── 二阶段剑招（挥砍 / 剑刺，两种各占一半）─────────
+		{"key": "poke_chance", "label": "★ 用剑刺的比例（0＝全挥砍 1＝全刺）", "type": "num", "min": 0.0, "max": 1.0, "step": 0.05, "group": G_P2},
+		{"key": "p2_swing_interval", "label": "★ 挥砍 · 每次间隔（秒，0＝跟出手节奏曲线）", "type": "num", "min": 0.0, "max": 10.0, "step": 0.1, "group": G_P2},
+		{"key": "p2_swing_range", "label": "挥砍 · 够到多远", "type": "num", "min": 40.0, "max": 800.0, "step": 10.0, "group": G_P2},
+		{"key": "p2_swing_damage", "label": "挥砍 · 伤害", "type": "num", "min": 0.0, "max": 200.0, "step": 0.1, "group": G_P2},
+		{"key": "p2_swing_deg", "label": "挥砍 · 扇形张角（度）", "type": "num", "min": 10.0, "max": 350.0, "step": 5.0, "group": G_P2},
+		{"key": "poke_interval", "label": "★ 剑刺 · 每次间隔（秒，0＝跟出手节奏曲线）", "type": "num", "min": 0.0, "max": 10.0, "step": 0.1, "group": G_P2},
+		{"key": "poke_damage", "label": "剑刺 · 伤害", "type": "num", "min": 0.0, "max": 200.0, "step": 0.1, "group": G_P2},
+		{"key": "poke_range", "label": "剑刺 · 刺多远", "type": "num", "min": 40.0, "max": 800.0, "step": 10.0, "group": G_P2},
+		{"key": "poke_width", "label": "剑刺 · 判定半宽（多粗）", "type": "num", "min": 2.0, "max": 200.0, "step": 2.0, "group": G_P2},
+		{"key": "poke_time", "label": "剑刺 · 残影时长（秒）", "type": "num", "min": 0.05, "max": 2.0, "step": 0.01, "group": G_P2},
+
+		# ── 外观 · 剑与圣光（纯好看，不影响数值）──────────────
+		{"key": "blade_len", "label": "身上剑 · 长度", "type": "num", "min": 20.0, "max": 400.0, "step": 5.0, "group": G_LOOK},
+		{"key": "blade_width", "label": "身上剑 · 粗（剑身宽）", "type": "num", "min": 3.0, "max": 80.0, "step": 1.0, "group": G_LOOK},
+		{"key": "beam_len", "label": "圣光 · 剑尖光柱有多长", "type": "num", "min": 40.0, "max": 1600.0, "step": 20.0, "group": G_LOOK},
+		{"key": "beam_width", "label": "圣光 · 光柱多粗（× 剑身宽）", "type": "num", "min": 0.05, "max": 4.0, "step": 0.05, "group": G_LOOK},
+		{"key": "blade_glow", "label": "圣光 · 举剑/砸剑时剑发多亮（0＝不亮）", "type": "num", "min": 0.0, "max": 2.0, "step": 0.05, "group": G_LOOK},
+		{"key": "blade_glow_idle", "label": "圣光 · 二阶段平时剑身上的底光", "type": "num", "min": 0.0, "max": 1.0, "step": 0.05, "group": G_LOOK},
+		{"key": "sky_blade_glow", "label": "圣光 · 天上巨剑发多亮（0＝不亮）", "type": "num", "min": 0.0, "max": 2.0, "step": 0.05, "group": G_LOOK},
 	])
 	return d
 
@@ -180,7 +218,7 @@ func update(dt: float) -> void:
 	super.update(dt)
 	if not alive:
 		slashes.clear()
-		shocks.clear()
+		thrusts.clear()
 		mists.clear()
 		crashes.clear()
 		debris.clear()
@@ -226,16 +264,56 @@ func update(dt: float) -> void:
 		_fire()
 
 
-# 出手：一阶段纯挥剑；二阶段每 sky_every 手插一次天降，其余照常挥剑
+# 出手：一阶段纯挥剑。
+#   二阶段看「身边有没有人」：
+#     · 近战范围内有敌人 → 出剑法（剑刺 / 弱化挥砍），概率归 poke_chance
+#     · 一个都够不着   → 抬头举剑砸地（sky_every = 0 时连砸都不砸，空着）
+#   用户 2026-12-12：「二阶段只会下砸，判定改为近战没有目标才蓄力下砸，有目标则二阶段剑法」
 func _fire() -> void:
 	swing_count += 1
-	if phase == Phase.SKY and sky_every > 0 and swing_count % int(maxf(sky_every, 1.0)) == 0:
-		_begin_sky()
-	else:
-		_swing()
 
-	# 每次出手都散一层雾化圣光 + 闪一下
+	# ⚠ 巨剑举着 / 正在下落的时候，这一手直接作废，不补挥砍也不补刺
+	#   （用户 2026-12-12：「圣剑下砸的时间里不可用剑挥砍或者刺」）
+	if sky_pending or sky_drop >= 0.0:
+		return
+
+	if phase == Phase.SKY:
+		if _melee_target() != null:
+			if _roll_poke():
+				last_move = MOVE_POKE
+				_thrust()
+			else:
+				last_move = MOVE_SWING
+				_swing(true)
+		elif sky_every > 0.0:
+			# ⚠ sky_every 现在只当开关用，不再按出手次数节流：
+			#   砸不砸地完全由「近战有没有目标」决定（见上面用户原话）
+			_begin_sky()
+		else:
+			# 够不着人又不许砸 → 这一手空着。
+			# ⚠ 别空挥一刀再记一次发起，否则命中率分母白涨（见 参考_命中率）
+			return
+		# 每次【真出手】都散一层雾化圣光 + 闪一下
+		_bless()
+		return
+
+	last_move = MOVE_SWING
+	_swing(false)
 	_bless()
+
+
+# 这次出手用不用「剑刺」。二阶段专属。
+#   ⚠⚠ 随机必须走 world.rng（战局随机轨道）：同种子回放要靠它跑出同一串招式；
+#     换成 fx_rng / randf() 会让回放里的招式跟录制时不一样
+func _roll_poke() -> bool:
+	var c: float = clampf(poke_chance, 0.0, 1.0)
+	if c <= 0.0:
+		return false
+	if c >= 1.0:
+		return true
+	if world == null or world.rng == null:
+		return c >= 0.5
+	return float(world.rng.randf()) < c
 
 
 # 一阶段总共要打多久：第一剑的等待 + 加速段 + 到顶后的保持
@@ -254,6 +332,12 @@ func _current_interval() -> float:
 	if phase == Phase.SWING:
 		return _interval_now(maxf(phase1_interval_base, 0.05),
 			maxf(phase1_interval_min, 0.02), phase1_accel)
+	# 二阶段：上一手是剑刺/挥砍，并且那一招设了独立的攻速 → 就按它来
+	#   （0 表示没设，乖乖退回下面这条加速曲线，老手感一点不变）
+	if last_move == MOVE_POKE and poke_interval > 0.0:
+		return maxf(poke_interval, 0.02)
+	if last_move == MOVE_SWING and p2_swing_interval > 0.0:
+		return maxf(p2_swing_interval, 0.02)
 	return _interval_now(maxf(phase2_interval_base, 0.05),
 		maxf(phase2_interval_min, 0.02), phase2_accel)
 
@@ -268,6 +352,7 @@ func _enter_phase2() -> void:
 	phase = Phase.SKY
 	phase_t = 0.0
 	swing_count = 0
+	last_move = MOVE_NONE
 	interval = maxf(phase2_interval_base, 0.02)
 	atk_t = 0.0
 	glow = 1.0
@@ -283,7 +368,7 @@ func _bless() -> void:
 
 
 # ── ① 挥剑：朝最近的人挥一道扇形
-func _swing() -> void:
+func _swing(weak := false) -> void:
 	note_skill_cast()      # 挥出一道扇形剑 = 一次技能发动
 	var t = _nearest()
 	if t != null:
@@ -291,13 +376,19 @@ func _swing() -> void:
 		if d.length() > 0.001:
 			face = d.normalized()
 
+	# 二阶段的挥砍走自己那套（更短、更小、更弱）——残影也要按这套画，
+	# 所以把用到的 range / deg 一起塞进残影字典，别让绘制去读全局参数
+	var use_range: float = maxf(p2_swing_range, 20.0) if weak else maxf(swing_range, 20.0)
+	var use_deg: float = p2_swing_deg if weak else swing_deg
+	var use_dmg: float = maxf(p2_swing_damage, 0.0) if weak else maxf(swing_damage, 0.0)
+
 	swing_anim = 0.0
-	slashes.append({"o": pos, "dir": face, "t": 0.0})
+	slashes.append({"o": pos, "dir": face, "t": 0.0, "range": use_range, "deg": use_deg, "p2": weak})
 	log_skill_dir(face.angle(), "挥剑")
 
 	if world == null:
 		return
-	var half: float = clampf(swing_deg, 5.0, 350.0) * 0.5 * PI / 180.0
+	var half: float = clampf(use_deg, 5.0, 350.0) * 0.5 * PI / 180.0
 	var cos_lim: float = cos(half)
 	var landed := false
 	for b in foe_pool():
@@ -305,12 +396,12 @@ func _swing() -> void:
 			continue
 		var dv: Vector2 = b.pos - pos
 		var dist: float = dv.length()
-		if dist > swing_range + b.radius:
+		if dist > use_range + b.hit_radius():
 			continue
 		# 贴脸的直接算中，远处的要在扇形里
 		if dist > 0.001 and (dv / dist).dot(face) < cos_lim:
 			continue
-		if world.damage(b, swing_damage, self):
+		if world.damage(b, use_dmg, self):
 			landed = true
 		# 二阶段的剑带定身：挨一下原地站一会儿。一阶段的剑没这个待遇
 		if phase == Phase.SKY and sky_root_time > 0.0:
@@ -318,6 +409,50 @@ func _swing() -> void:
 	# 一道扇形劈到几个人都只算一次命中
 	if landed:
 		note_skill_hit()
+
+
+# ── ①' 剑刺（二阶段专属）：朝最近的人一条直线捅出去
+#   ⚠ 判定是「点到线段」而不是「点在扇形里」：剑是直的，用扇形判会把旁边的人一起扫到。
+#   ⚠ 一条刺穿一串都只算【一次】命中（跟挥剑同一个口径，见 参考_命中率）。
+func _thrust() -> void:
+	note_skill_cast()
+	var t = _nearest()
+	if t != null:
+		var d: Vector2 = t.pos - pos
+		if d.length() > 0.001:
+			face = d.normalized()
+
+	var L: float = maxf(poke_range, 20.0)
+	thrusts.append({"o": pos, "dir": face, "t": 0.0, "len": L})
+	log_skill_dir(face.angle(), "剑刺")
+
+	if world == null:
+		return
+	var tip: Vector2 = pos + face * L
+	var rr: float = maxf(poke_width, 1.0)
+	var dmg: float = maxf(poke_damage, 0.0)
+	var landed := false
+	for b in foe_pool():
+		if b == self or b.is_gone() or is_ally(b):
+			continue
+		if _seg_point_dist(pos, tip, b.pos) > rr + b.hit_radius():
+			continue
+		if world.damage(b, dmg, self):
+			landed = true
+		if phase == Phase.SKY and sky_root_time > 0.0:
+			b.add_freeze(sky_root_time)
+	if landed:
+		note_skill_hit()
+
+
+# 点到线段的距离（剑刺判定用）
+func _seg_point_dist(a: Vector2, bb: Vector2, p: Vector2) -> float:
+	var ab: Vector2 = bb - a
+	var l2: float = ab.length_squared()
+	if l2 < 0.0001:
+		return a.distance_to(p)
+	var u: float = clampf((p - a).dot(ab) / l2, 0.0, 1.0)
+	return (a + ab * u).distance_to(p)
 
 
 # ── ② 天降巨剑：锁定当前血量最多的敌人，定点砸
@@ -328,7 +463,9 @@ func _begin_sky() -> void:
 	#   巨剑永远挂在半空落不下来、一次伤害都结算不到——
 	#   实测第二阶段砸了三下之后就彻底卡死在这个状态
 	if sky_pending or sky_drop >= 0.0:
-		_swing()        # 这一手改成挥剑，别白瞎一次出手
+		# ⚠⚠ 用户 2026-12-12：「圣剑下砸的时间里不可用剑挥砍或者刺」。
+		#   举剑蓄力 + 巨剑下落这段时间，这一手【直接作废】，不补挥砍也不补刺。
+		#   （以前是改成挥一剑，白送一刀；现在按用户的意思封掉）
 		return
 
 	var t = _strongest()
@@ -340,6 +477,7 @@ func _begin_sky() -> void:
 	log_skill_dir((sky_target - pos).angle(), "天降巨剑")
 	sky_pending = true
 	sky_t = 0.0
+	last_move = MOVE_SKY
 	glow = 1.0
 	# 举剑了，剑尖朝上
 	face = Vector2.UP
@@ -367,7 +505,6 @@ func _tick_sky(dt: float) -> void:
 
 func _sky_impact() -> void:
 	# 落地这一下要有分量：冲击环 + 裂纹 + 竖直光爆 + 碎石飞溅，全在 _draw_crash 里画
-	# （不再往 shocks 里塞一份，否则两套同心圆叠起来就是一张靶纸）
 	crashes.append({"p": sky_target, "t": 0.0})
 	_bless()
 	for i in 18:
@@ -386,7 +523,7 @@ func _sky_impact() -> void:
 	for b in foe_pool():
 		if b == self or b.is_gone() or is_ally(b):
 			continue
-		if sky_target.distance_to(b.pos) > sky_range + b.radius:
+		if sky_target.distance_to(b.pos) > sky_range + b.hit_radius():
 			continue
 		if world.damage(b, sky_damage, self):
 			landed = true
@@ -419,12 +556,12 @@ func _update_fx(dt: float) -> void:
 			ks.append(s)
 	slashes = ks
 
-	var kc: Array = []
-	for s in shocks:
+	var kt: Array = []
+	for s in thrusts:
 		s["t"] = float(s["t"]) + dt
-		if float(s["t"]) < SHOCK_LIFE:
-			kc.append(s)
-	shocks = kc
+		if float(s["t"]) < maxf(poke_time, 0.05):
+			kt.append(s)
+	thrusts = kt
 
 	var km: Array = []
 	for m in mists:
@@ -487,6 +624,32 @@ func _nearest():
 	return best
 
 
+# 近战范围内最近的敌人 —— 「身边有没有人」的判定（二阶段选剑法还是砸地）
+#   ⚠ 口径取【两种剑法里够得最远的那个】：挥砍看 p2_swing_range，剑刺看 poke_range。
+#     只按挥砍算的话，210~260 之间站着的敌人会被判成「够不着」→ 明明一刺就到，
+#     却跑去砸地，看着像傻站着发呆
+#   ⚠ 跟 _nearest() 分开写：_nearest() 管「朝谁打」，这个只管「身边有没有人在近战距离内」
+func _melee_target():
+	if world == null:
+		return null
+	var reach: float = maxf(p2_swing_range, 20.0)
+	if poke_chance > 0.0:
+		reach = maxf(reach, maxf(poke_range, 20.0))
+	var best = null
+	var bd := INF
+	for b in foe_pool():
+		if b == self or b.is_gone() or is_ally(b):
+			continue
+		var d: float = pos.distance_to(b.pos)
+		if d > reach + b.hit_radius():
+			continue
+		var d2: float = d * d
+		if d2 < bd:
+			bd = d2
+			best = b
+	return best
+
+
 # 场上血条最长的敌人——二阶段砸谁
 func _strongest():
 	if world == null:
@@ -507,6 +670,11 @@ func _strongest():
 # ═══════════════════════════════════════════════════════════════
 
 # 甲：暗金底 + 冷调接缝 + 亮金铆钉
+const G_P1 := "① 一阶段 · 挥剑"
+const G_SKY := "② 二阶段 · 天降"
+const G_P2 := "二阶段剑招"      # 参数面板里的折叠块
+const G_LOOK := "外观 · 剑与圣光"
+
 const ARMOR_SEAM := Color("#2a1d06")
 const ARMOR_LIGHT := Color("#d9b45a")
 const ARMOR_HI := Color("#f0d99a")
@@ -526,6 +694,10 @@ func draw_under(ci, _font) -> void:
 	# ① 挥剑的扇形残影（带花纹）
 	for s in slashes:
 		_draw_slash(ci, s)
+
+	# ①' 剑刺的光锥
+	for s in thrusts:
+		_draw_thrust(ci, s)
 
 	# ② 举剑蓄力：脚下先亮一个落点圈
 	if sky_pending:
@@ -556,14 +728,6 @@ func draw_under(ci, _font) -> void:
 	for c in crashes:
 		_draw_crash(ci, c)
 
-	# 落地冲击圈（旧的那两层，保留）
-	for s in shocks:
-		var k2: float = clampf(float(s["t"]) / SHOCK_LIFE, 0.0, 1.0)
-		var fade2: float = 1.0 - k2
-		var rr: float = sky_range * (0.4 + 1.1 * k2)
-		ci.draw_arc(Vector2(s["p"]), rr, 0.0, TAU, 56, Color(GOLD, 0.55 * fade2), 10.0 * fade2 + 2.0)
-		ci.draw_arc(Vector2(s["p"]), rr * 0.62, 0.0, TAU, 48, Color(HOLY, 0.40 * fade2), 5.0 * fade2 + 1.5)
-
 	# ⑤ 碎石飞溅
 	for s in debris:
 		var k3: float = clampf(float(s["t"]) / DEBRIS_LIFE, 0.0, 1.0)
@@ -578,11 +742,14 @@ func draw_under(ci, _font) -> void:
 func _draw_slash(ci, s: Dictionary) -> void:
 	var k: float = clampf(float(s["t"]) / SLASH_LIFE, 0.0, 1.0)
 	var fade: float = 1.0 - k
-	var half: float = clampf(swing_deg, 5.0, 350.0) * 0.5 * PI / 180.0
+	# ⚠ 从残影字典里读：二阶段的挥砍比一阶段小一圈，读全局参数会画成一张过大的扇子
+	var deg: float = float(s.get("deg", swing_deg))
+	var rng: float = float(s.get("range", swing_range))
+	var half: float = clampf(deg, 5.0, 350.0) * 0.5 * PI / 180.0
 	var base: float = float(Vector2(s["dir"]).angle()) - half
 	var sweep: float = half * 2.0
 	var r0: float = radius * 0.8
-	var r1: float = swing_range * (1.0 - 0.12 * k)
+	var r1: float = rng * (1.0 - 0.12 * k)
 
 	# ⚠ 整条扇形一次画完，不要切成一片片各画各的。
 	#   以前是 14 片各画一个四边形，片与片之间必然有缝/亮度台阶，
@@ -629,13 +796,63 @@ func _draw_slash(ci, s: Dictionary) -> void:
 			_draw_cloud(ci, cc, fwd, cs * (0.82 + 0.36 * (jit + 0.5)), Color(HOLY, al2))
 
 	# 外缘亮边：剑真正扫到的那条线
-	ci.draw_arc(pos, r1 - 1.5, base, base + sweep, 26, Color(HOLY, 0.60 * fade), 2.5)
+	# 刃光：一阶段是金色圣光，二阶段换成偏冷的白蓝 —— 两种挥砍在画面上一眼分得开
+	var edge_col: Color = Color("#dff0ff") if bool(s.get("p2", false)) else GOLD
+	ci.draw_arc(pos, r1 - 1.5, base, base + sweep, 26, Color(edge_col, 0.60 * fade), 2.5)
+
+	# 剑锋火花：外缘挂几粒碎星，越到收尾越暗
+	#   ⚠ 位置一律走 _h31（同一个 i 永远同一个位置），不然整圈亮点会跟着帧率乱蹦
+	for i in 9:
+		var u2: float = _h31(float(i) * 7.31 + 2.0)
+		var a2: float = base + sweep * u2
+		var dv2: Vector2 = Vector2(cos(a2), sin(a2))
+		var rh: float = r1 * (0.80 + 0.17 * _h31(float(i) * 3.17))
+		var szh: float = (1.1 + 2.0 * _h31(float(i) * 11.7)) * fade
+		ci.draw_circle(pos + dv2 * rh, szh, Color(HOLY, 0.50 * fade))
 
 	# 起手/收手两条边上各压一道短亮条，让扇形的边界有「刃」
 	for e in [-1.0, 1.0]:
 		var a: float = base + (0.0 if e < 0.0 else sweep)
 		var d: Vector2 = Vector2(cos(a), sin(a))
 		ci.draw_line(pos + d * r0, pos + d * r1, Color(GOLD, 0.30 * fade), 2.0)
+
+
+# 剑刺的残影：一道从身上冲出去的光锥 + 直亮芯 + 剑尖星芒。
+#   ⚠ 分两段走：前 45% 的时间光锥「冲出去」，之后原地定住淡出。
+#     全程匀速张开的话看不出「刺」的那一下，像一道慢慢长的棍子。
+func _draw_thrust(ci, s: Dictionary) -> void:
+	var life: float = maxf(poke_time, 0.05)
+	var k: float = clampf(float(s["t"]) / life, 0.0, 1.0)
+	var fade: float = 1.0 - k * k
+	var o: Vector2 = s["o"]
+	var dir: Vector2 = s["dir"]
+	var L: float = float(s["len"])
+	var n: Vector2 = Vector2(-dir.y, dir.x)
+	var reach: float = L * clampf(k / 0.45, 0.0, 1.0)
+	var half_guard: float = maxf(radius * 0.55, 8.0)
+	if reach < half_guard + 2.0:
+		return
+	var tip: Vector2 = o + dir * reach
+	# ⚠ 起点从球心挪到球体表面外一点：从圆心画的话，前半截全被自己的身子压住，
+	#   看着像「一条从球里长出来的线」而不是「刺出去的一道光」
+	var st: Vector2 = o + dir * half_guard
+	var w0: float = maxf(poke_width, 2.0) * 0.95
+	var w1: float = maxf(poke_width, 2.0) * 0.14
+	var pts := PackedVector2Array([st + n * w0, tip + n * w1, tip - n * w1, st - n * w0])
+	ci.draw_colored_polygon(pts, Color(HOLY, 0.20 * fade))
+	# 芯：一条又直又亮的中线（剑走的那条）
+	ci.draw_line(st, tip, Color(HOLY, 0.62 * fade), 2.4)
+	ci.draw_line(st - dir * 8.0, tip, Color(STEEL, 0.40 * fade), 1.1)
+	# 剑尖顶开的空气环
+	ci.draw_arc(tip, 14.0 + 26.0 * fade, 0.0, TAU, 22, Color(HOLY, 0.26 * fade), 2.0)
+	# 剑尖那一下的星芒
+	var sm: float = 0.55 + 0.45 * fade
+	for i in 4:
+		var a: float = TAU * float(i) / 4.0 + 0.62
+		var dv: Vector2 = Vector2(cos(a), sin(a))
+		var l: float = (9.0 + 18.0 * fade) * sm
+		ci.draw_line(tip, tip + dv * l, Color(HOLY, 0.50 * fade), 2.0)
+	ci.draw_circle(tip, 3.0 + 5.0 * fade, Color(HOLY, 0.50 * fade))
 
 
 # 一朵祥云（如意云头）。
@@ -780,11 +997,11 @@ func _draw_crash(ci, c: Dictionary) -> void:
 
 # 天上的巨剑：从高处竖直砸下来，落到落点时正好剑尖着地
 func _draw_sky_blade(ci, k: float) -> void:
-	var w: float = blade_width * maxf(blade_scale, 0.2) * 2.2
+	var w: float = blade_width * 2.2
 	# ⚠ 这里的长度必须从 blade_len 派生，不能跟着 radius 走。
 	#   以前写的是 radius*3.6，于是参数面板里调「身上剑 · 长度」时，
 	#   手里那把跟着变，唯独天降这把纹丝不动——看着像失灵
-	var L: float = blade_len * maxf(blade_scale, 0.2) * 1.4
+	var L: float = blade_len * 1.4
 	# 剑尖最终落在 sky_target；下落过程中整体位置在目标点上方
 	var tip_y: float = sky_target.y
 	var fall: float = (1.0 - k) * 900.0
@@ -913,7 +1130,7 @@ func draw_extra(ci, _font) -> void:
 	if swing_anim >= 0.0 and swing_anim < 0.45:
 		var a: float = 1.0 - swing_anim / 0.45
 		var d0 := Vector2(cos(ang), sin(ang))
-		var sc2: float = maxf(blade_scale, 0.2)
+		var sc2: float = 1.0
 		var hand: Vector2 = pos + Vector2(-d0.y, d0.x) * (r * 0.80)
 		var tip: Vector2 = hand + d0 * (blade_len * sc2 + r * 0.45)
 		ci.draw_line(hand, tip, Color(HOLY, 0.85 * a), maxf(3.0, blade_width * sc2 * 1.2))
@@ -976,7 +1193,7 @@ func _draw_mist(ci, t: float) -> void:
 #   以前光柱从球心往上打、剑却握在身侧偏 0.62r，
 #   就是两套坐标各算各的后果，看着完全不像剑发出来的光
 func _blade_tip(d: Vector2) -> Vector2:
-	var sc: float = maxf(blade_scale, 0.2)
+	var sc: float = 1.0
 	var w: float = blade_width * sc
 	var perp := Vector2(-d.y, d.x)
 	var hand: Vector2 = pos + perp * (radius * 0.62) + d * (radius * 0.30)
@@ -989,7 +1206,7 @@ func _blade_tip(d: Vector2) -> Vector2:
 #   而剑握在身侧偏 0.62r，两者压根不在一条线上，
 #   看着就是球自己在冒烟，跟剑没关系。现在这道光是长在剑上的
 func _draw_beam(ci, d: Vector2, k: float) -> void:
-	var sc: float = maxf(blade_scale, 0.2)
+	var sc: float = 1.0
 	var w: float = blade_width * sc
 	var perp := Vector2(-d.y, d.x)
 	var tip: Vector2 = _blade_tip(d)
@@ -1027,7 +1244,7 @@ func _draw_beam(ci, d: Vector2, k: float) -> void:
 # lit = 剑自己发多亮（0 = 不发光）
 func _draw_held_blade(ci, dir: Vector2, lit: float = 0.0) -> void:
 	var r: float = radius
-	var sc: float = maxf(blade_scale, 0.2)
+	var sc: float = 1.0
 	var L: float = blade_len * sc
 	var w: float = blade_width * sc
 	var d: Vector2 = dir.normalized()

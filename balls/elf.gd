@@ -267,6 +267,7 @@ func _bounce_wall(b) -> bool:
 	var p: Vector2 = b["pos"]
 	var v: Vector2 = b["vel"]
 	var hit := false
+	# 场地四墙
 	if p.x < lo.x:
 		p.x = lo.x
 		v.x = absf(v.x)
@@ -283,6 +284,17 @@ func _bounce_wall(b) -> bool:
 		p.y = hi.y
 		v.y = -absf(v.y)
 		hit = true
+
+	# 笼壁（2026-12-11 用户：箭直接从笼子里穿过去了）。
+	#   笼子是 contact_prop，不是球，所以走 bounce_off_props 这条专用通道；
+	#   它就地改 b["pos"]/b["vel"]，所以弹完要把本地 p/v 同步回来。
+	b["pos"] = p
+	b["vel"] = v
+	if bounce_off_props(b, pad):
+		hit = true
+		p = b["pos"]
+		v = b["vel"]
+
 	if not hit:
 		return false
 	b["pos"] = p
@@ -313,7 +325,7 @@ func _clear_ban(b, p: Vector2):
 	if ban.is_gone():
 		b["ban"] = null
 		return null
-	if p.distance_to(ban.pos) > ban.radius + maxf(bolt_radius, 1.0) + 8.0:
+	if p.distance_to(ban.pos) > ban.hit_radius() + maxf(bolt_radius, 1.0) + 8.0:
 		b["ban"] = null
 		return null
 	return ban
@@ -328,7 +340,7 @@ func _hit_at(at: Vector2, r: float, ban = null):
 			continue
 		if b == ban:
 			continue              # 刚从这个身上裂出来的，穿出去之前不给打
-		if at.distance_to(b.pos) <= b.radius + rr:
+		if at.distance_to(b.pos) <= b.hit_radius() + rr:
 			return b
 	return null
 

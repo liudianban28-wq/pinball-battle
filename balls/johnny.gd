@@ -604,7 +604,7 @@ func _hit_at(at: Vector2, thick: float = -1.0, skip: Array = []):
 			continue
 		if b in skip:
 			continue          # 手炮已经穿过它了，别在原地又打一次
-		if at.distance_to(b.pos) <= b.radius + r:
+		if at.distance_to(b.pos) <= b.hit_radius() + r:
 			return b
 	return null
 
@@ -633,7 +633,7 @@ func _blast(at: Vector2) -> void:
 	for b in foe_pool():
 		if b == self or b.is_gone() or is_ally(b):
 			continue
-		if at.distance_to(b.pos) <= blast_radius + b.radius:
+		if at.distance_to(b.pos) <= blast_radius + b.hit_radius():
 			if world.damage(b, maxf(blast_damage, 0.0), self):
 				note_skill_hit()
 

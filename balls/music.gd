@@ -34,6 +34,280 @@ var cast_flash := 0.0           # 刚放波时球本身闪一下
 const BUMP_LIFE := 0.50         # 一圈涟漪从冒出到散尽用几秒
 const BUMP_MAX := 6             # 同时最多留几圈，撞得再密也不会糊成一团
 var bumps: Array = []           # 每圈一个字典：dir 撞击方向 / t 已存活
+var body_t := 0.0               # 盘面反光转动的相位（纯视觉，跟机制无关）
+
+# ── 节奏脉冲（纯动画，2026-12-11 用户：「自身一直释放节奏脉冲，但只是动画效果」）
+#   每隔一小会儿从球面荡出一圈细环往外走，像心跳一样一直有。
+#   ⚠ 只画，不参与任何判定；也不跟「有没有波」绑死 —— 一直有。
+var pulse_gap := 0.55           # 每隔多久荡出一圈
+const PULSE_LIFE := 0.85        # 一圈从冒出到散尽
+const PULSE_MAX := 5            # 同时最多留几圈
+var pulses: Array = []          # 每圈一个字典：t 已存活
+var _pulse_t := 0.0
+
+
+# ═══════════════════════════════════════════════════════════════
+#  音乐（2026-12-11 用户改口径）
+#   「只要音符波浪存在，就不停的释放音乐」
+#   「碰撞有碰撞的独立没有曲调的音效」
+#
+#  曲子是《小星星》头两句，14 个音循环，由 update 里的节拍器一个个往外送 ——
+#  只要场上还挂着一道波就一直唱，波全散了就停，下一波从第一个音重新起头。
+#  ⚠ 全部现场合成，包里一个 wav 都没塞：一条 440Hz 的波形靠 pitch_scale 变调唱整首。
+# ═══════════════════════════════════════════════════════════════
+const SONG_FREQ := [
+	523.25, 523.25, 783.99, 783.99, 880.00, 880.00, 783.99,   # 一闪一闪亮晶晶
+	698.46, 698.46, 659.25, 659.25, 587.33, 587.33, 523.25,   # 满天都是小星星
+]
+# 每个音占几拍。原曲是「一 闪 一 闪 亮 晶 晶—|」，每句最后那个音是二分音符（拖长一倍），
+#   这一段拖长本身就是句尾的换气。2026-12-11 用户：「你中间不间断一下吗，应该要有空拍啊」
+#   → 光靠拖长还不够明显，句尾再补一个 rest_beat 的整拍空歇。
+const SONG_LEN := [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2]
+var music_beat := 0.45           # 一拍多长（秒）—— 越短歌跑得越快
+var rest_beat := 0.75            # 一句唱完，空这么久（拍）再起下一句
+var song_i := 0                  # 下一个该弹第几个音
+var _beat_t := 0.0               # 距离下一个音还有多久
+
+# ═══════════════════════════════════════════════════════════════
+#  自定义曲目（2026-12-11 用户问「想加入更多音乐怎么自行导入」）
+#
+#  用法：把 .ogg / .mp3 / .wav 丢进  user://音乐/ ，然后在参数页
+#  「音乐 · 自定义曲目」里填文件名（例：天空之城.mp3）。
+#  填了就用你的曲子，留空（或找不到文件）就回落到内置《小星星》。
+#
+#  ⚠ 只认 user:// 和绝对路径，绝不往 res:// 里塞 —— 曲子不进仓库、不进发行包，
+#    包体一个字节都不涨（用户那包已经为了体积删过一堆东西）。
+# ═══════════════════════════════════════════════════════════════
+const MUSIC_DIR := "user://音乐"
+const TRACK_DB := -9.0
+# 两波之间空多久才算「真断了」。
+#   ⚠ 2026-12-11 用户：「下一个波消失和下一个波出现中间有间隔，音乐在中间中断；
+#     但如果消失前已经有新波出现，音乐就不停，反复循环」——
+#     一个物理帧的空档（16ms）不该算断，不然一波接一波的时候曲子会被掐一下再从头起
+const GAP_GRACE := 0.12
+var music_file := ""             # 空 = 内置小星星
+var _track_stream: AudioStream = null
+var _track_name := "<never>"      # 上次加载的文件名（哨兵：从没加载过）
+var _track_player: AudioStreamPlayer = null
+var _gap_t := 0.0                # 场上没波的时间
+var _note_stream: AudioStreamWAV = null
+var _note_players: Array = []    # 4 个轮转：音很密时不会互相掐断
+var _note_pi := 0
+
+# 碰撞音（无曲调）：一记闷「咚」，跟旋律彻底分开
+var _thud_stream: AudioStreamWAV = null
+var _thud_players: Array = []
+var _thud_pi := 0
+var _thud_cd := 0.0              # 贴着磨的时候别变成机枪
+
+
+func _mk_player(stream: AudioStreamWAV, db: float) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = stream
+	p.volume_db = db
+	world.add_child(p)
+	return p
+
+
+# 「叮」的音色：基音 + 三个泛音 + 快起快落。懒生成，一辈子只合成一次。
+func _ensure_note_stream() -> AudioStreamWAV:
+	if _note_stream != null:
+		return _note_stream
+	var rate: int = 22050
+	var dur: float = 0.62
+	var n: int = int(rate * dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i in n:
+		var t: float = float(i) / float(rate)
+		# 起音 8ms 淡入（防爆音）+ 指数衰减；尾巴再压一道，切在非零处会「啪」
+		var env: float = minf(t / 0.008, 1.0) * exp(-t * 5.4)
+		env *= clampf((dur - t) / 0.07, 0.0, 1.0)
+		var s: float = sin(TAU * 440.0 * t) * 0.62 \
+			+ sin(TAU * 880.0 * t) * 0.20 \
+			+ sin(TAU * 1320.0 * t) * 0.085 \
+			+ sin(TAU * 2200.0 * t) * 0.035
+		data.encode_s16(i * 2, int(clampf(s * env, -1.0, 1.0) * 30000.0))
+	_note_stream = AudioStreamWAV.new()
+	_note_stream.format = AudioStreamWAV.FORMAT_16_BITS
+	_note_stream.mix_rate = rate
+	_note_stream.stereo = false
+	_note_stream.data = data
+	return _note_stream
+
+
+# 「咚」的音色：往下滑的低频肉 + 一小撮噪声瞬态。
+#   ⚠ 没有音高走向，就是一下撞击 —— 用户要的是「独立、没有曲调」的碰撞音
+func _ensure_thud_stream() -> AudioStreamWAV:
+	if _thud_stream != null:
+		return _thud_stream
+	var rate: int = 22050
+	var dur: float = 0.24
+	var n: int = int(rate * dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261211          # 写死：同一个包每次听起来一样
+	for i in n:
+		var t: float = float(i) / float(rate)
+		var env: float = minf(t / 0.004, 1.0) * exp(-t * 24.0)
+		env *= clampf((dur - t) / 0.05, 0.0, 1.0)
+		# 95Hz 一路滑到 45Hz：一记闷响，不是音阶
+		var body: float = sin(TAU * (95.0 - 50.0 * t) * t) * 0.78
+		var noise: float = rng.randf_range(-1.0, 1.0) * exp(-t * 75.0) * 0.42
+		data.encode_s16(i * 2, int(clampf((body + noise) * env, -1.0, 1.0) * 26000.0))
+	_thud_stream = AudioStreamWAV.new()
+	_thud_stream.format = AudioStreamWAV.FORMAT_16_BITS
+	_thud_stream.mix_rate = rate
+	_thud_stream.stereo = false
+	_thud_stream.data = data
+	return _thud_stream
+
+
+func _play_song_note() -> void:
+	if world == null:
+		return
+	if world.get("embed_mode") == true:
+		return
+	if _note_players.is_empty():
+		for _k in 4:
+			_note_players.append(_mk_player(_ensure_note_stream(), -11.0))
+	var idx: int = _note_pi % _note_players.size()
+	_note_pi += 1
+	var pl = _note_players[idx]
+	if pl == null or not is_instance_valid(pl):
+		return
+	var f: float = float(SONG_FREQ[song_i % SONG_FREQ.size()])
+	song_i += 1
+	pl.pitch_scale = clampf(f / 440.0, 0.25, 4.0)
+	pl.play()
+
+
+func _play_thud() -> void:
+	if world == null or _thud_cd > 0.0:
+		return
+	if world.get("embed_mode") == true:
+		return
+	_thud_cd = 0.06
+	if _thud_players.is_empty():
+		for _k in 3:
+			_thud_players.append(_mk_player(_ensure_thud_stream(), -13.0))
+	var idx: int = _thud_pi % _thud_players.size()
+	_thud_pi += 1
+	var pl = _thud_players[idx]
+	if pl == null or not is_instance_valid(pl):
+		return
+	# 只抖一点点音高做变化，别抖出旋律感
+	pl.pitch_scale = fx_randf_range(0.94, 1.06)
+	pl.play()
+
+
+# 节拍器：场上有波就一直唱，波散光了就掐
+#   ⚠ 每个音按 SONG_LEN 占拍数走（句尾那个二分音符拖一倍），
+#     一句唱完再空 rest_beat 拍 —— 中间要有停顿，不然就是一串没换气的音阶
+func _seq_music(dt: float) -> void:
+	# ── 优先用玩家自己丢进来的曲子 ──
+	if _ensure_track() != null:
+		_seq_track(dt)
+		return
+
+	# ── 内置《小星星》节拍器 ──
+	if waves.is_empty():
+		_gap_t += dt
+		if _gap_t < GAP_GRACE:
+			return
+		# 真空档（下一波还没来）：掐掉，下次从第一个音重新起头
+		if song_i != 0:
+			song_i = 0
+			_beat_t = 0.0
+		return
+	_gap_t = 0.0
+	_beat_t -= dt
+	if _beat_t > 0.0:
+		return
+	var i: int = song_i % SONG_FREQ.size()
+	_play_song_note()                 # 播当前这个音，song_i 自己 +1
+	var beats: float = float(SONG_LEN[i])
+	var gap: float = beats * maxf(music_beat, 0.06)
+	if (i + 1) % SONG_FREQ.size() == 0:
+		gap += maxf(rest_beat, 0.0) * maxf(music_beat, 0.06)
+	_beat_t += gap
+
+
+# 自定义曲目的播放：波在就循环放，真空档就停
+func _seq_track(dt: float) -> void:
+	if waves.is_empty():
+		_gap_t += dt
+		if _gap_t < GAP_GRACE:
+			return
+		var old = _track_player
+		if old != null and is_instance_valid(old) and old.playing:
+			old.stop()
+		return
+	_gap_t = 0.0
+	var pl = _track_get_player()
+	if pl == null:
+		return
+	if pl.stream != _track_stream:
+		pl.stream = _track_stream
+	if not pl.playing:
+		pl.play()
+
+
+# 曲子放完自己会回头再来一遍（不依赖文件里有没有标 loop 点）
+func _on_track_finished() -> void:
+	if waves.is_empty() or not alive:
+		return
+	var pl = _track_player
+	if pl != null and is_instance_valid(pl):
+		pl.play()
+
+
+func _track_get_player():
+	if _track_player != null and is_instance_valid(_track_player):
+		return _track_player
+	if world == null:
+		return null
+	var pl := AudioStreamPlayer.new()
+	pl.volume_db = TRACK_DB
+	pl.finished.connect(_on_track_finished)
+	world.add_child(pl)
+	_track_player = pl
+	return pl
+
+
+# 按 music_file 名字加载曲子。名字没变就返回上次的，改了重新读。
+#   支持 .ogg / .mp3 / .wav；先找 user://音乐/，找不到再当路径试一次
+func _ensure_track() -> AudioStream:
+	if world == null:
+		return null
+	var want: String = str(music_file).strip_edges()
+	if want == _track_name:
+		return _track_stream
+	_track_name = want
+	_track_stream = null
+	if want == "":
+		return null
+	var path: String = MUSIC_DIR + "/" + want
+	if not FileAccess.file_exists(path):
+		if FileAccess.file_exists(want):
+			path = want
+		else:
+			push_warning("[音符球] 找不到曲子：%s（应该放在 %s 下）" % [want, MUSIC_DIR])
+			return null
+	match path.get_extension().to_lower():
+		"ogg":
+			_track_stream = AudioStreamOggVorbis.load_from_file(path)
+		"mp3":
+			_track_stream = AudioStreamMP3.load_from_file(path)
+		"wav":
+			_track_stream = AudioStreamWAV.load_from_file(path)
+		_:
+			push_warning("[音符球] 不认识的音频格式：%s（只认 ogg / mp3 / wav）" % path.get_extension())
+			return null
+	if _track_stream == null:
+		push_warning("[音符球] 曲子读不出来：%s" % path)
+	return _track_stream
 
 
 func _init() -> void:
@@ -50,8 +324,25 @@ func _init() -> void:
 func on_spawn() -> void:
 	waves.clear()
 	bumps.clear()
+	pulses.clear()
 	wave_count = 0
 	cast_flash = 0.0
+	# 每局从头唱
+	song_i = 0
+	_beat_t = 0.0
+	_note_pi = 0
+	_pulse_t = 0.0
+	_thud_cd = 0.0
+	_gap_t = 0.0
+	_track_name = "<never>"       # 强制下一帧重新读一遍曲子文件（玩家可能刚丢进来）
+	for p in _note_players:
+		if p != null and is_instance_valid(p):
+			p.stop()
+	for p in _thud_players:
+		if p != null and is_instance_valid(p):
+			p.stop()
+	if _track_player != null and is_instance_valid(_track_player):
+		_track_player.stop()
 	# 开局先等一轮，别一出生就贴着人放波
 	cool_t = wave_interval
 
@@ -62,6 +353,8 @@ func on_contact(other) -> void:
 	super.on_contact(other)
 	if other == null or other.is_gone():
 		return
+	# 碰撞音：一记闷响，跟旋律那条线彻底分开（2026-12-11 用户要求）
+	_play_thud()
 	var d: Vector2 = other.pos - pos
 	if d.length() < 0.001:
 		d = Vector2.RIGHT.rotated(randf() * TAU)
@@ -85,6 +378,10 @@ func param_defs() -> Array:
 		{"key": "wave_band", "label": "波 · 波前厚度", "type": "num", "min": 4.0, "max": 160.0, "step": 1.0},
 		{"key": "stun_time", "label": "禁锢 · 时长（秒）", "type": "num", "min": 0.0, "max": 10.0, "step": 0.1},
 		{"key": "note_count", "label": "视觉 · 波前音符数", "type": "num", "min": 0.0, "max": 40.0, "step": 1.0},
+		{"key": "music_file", "label": "音乐 · 自定义曲目（user://音乐/ 文件名）", "type": "text"},
+		{"key": "music_beat", "label": "音乐 · 一拍时长（秒）", "type": "num", "min": 0.06, "max": 2.0, "step": 0.01},
+		{"key": "rest_beat", "label": "音乐 · 句尾空拍（拍）", "type": "num", "min": 0.0, "max": 4.0, "step": 0.05},
+		{"key": "pulse_gap", "label": "视觉 · 节奏脉冲间隔（秒）", "type": "num", "min": 0.1, "max": 4.0, "step": 0.05},
 	])
 	return d
 
@@ -100,12 +397,17 @@ func cur_interval() -> float:
 
 func update(dt: float) -> void:
 	super.update(dt)
+	body_t += dt
 	if not alive:
 		waves.clear()
 		bumps.clear()
+		pulses.clear()
+		if _track_player != null and is_instance_valid(_track_player) and _track_player.playing:
+			_track_player.stop()
 		return
 
 	cast_flash = maxf(0.0, cast_flash - dt * 5.0)
+	_thud_cd = maxf(0.0, _thud_cd - dt)
 
 	# 碰撞涟漪推进：活过 BUMP_LIFE 就扔掉
 	if not bumps.is_empty():
@@ -116,8 +418,26 @@ func update(dt: float) -> void:
 				keep_b.append(bp)
 		bumps = keep_b
 
+	# 节奏脉冲：一直往外荡，跟有没有波无关（纯动画）
+	_pulse_t -= dt
+	if _pulse_t <= 0.0:
+		_pulse_t += maxf(pulse_gap, 0.1)
+		pulses.append({"t": 0.0})
+		if pulses.size() > PULSE_MAX:
+			pulses.remove_at(0)
+	if not pulses.is_empty():
+		var keep_p: Array = []
+		for pu in pulses:
+			pu["t"] = float(pu["t"]) + dt
+			if float(pu["t"]) < PULSE_LIFE:
+				keep_p.append(pu)
+		pulses = keep_p
+
+	# 音乐放到这一帧的【最后】再判：_release_wave / _update_waves 都跑完了，
+	#   「新波已经在、旧波刚散」这种交接才算得准，不然会提前一帧误判成空档
 	# 被压制：节拍停住，不再放新的波（在途的已经被 interrupt_skill 收了）
 	if skill_blocked():
+		_seq_music(dt)          # 波已经清空 → 让它把曲子/节拍器收掉
 		return
 
 	# 放音符的节奏会被冰霜拖慢：倒计时走得慢 = 隔更久才放一道
@@ -127,6 +447,7 @@ func update(dt: float) -> void:
 		cool_t = cur_interval()
 
 	_update_waves(dt)
+	_seq_music(dt)
 
 
 # 被压制时收招：在途的音波当场散掉（它以发射点为中心独立扩张，
@@ -230,7 +551,7 @@ func _scan(w: Dictionary) -> void:
 		if b == self or b.is_gone():
 			continue
 
-		var half: float = wave_band * 0.5 + b.radius
+		var half: float = wave_band * 0.5 + b.hit_radius()
 		var swept: int = _swept(o, b.pos, rect, D, half)
 		var st: int = int(hit.get(b, 0))
 		if swept <= st:
@@ -240,10 +561,13 @@ func _scan(w: Dictionary) -> void:
 		# 这一帧多扫过几遍就补几次伤害：波在场地里来回折返，
 		# 每回来一趟就再扫一遍，扫几次扣几次，不封顶
 		for _k in range(swept - st):
-			# 一道波扫到几个人都只记一次命中，不然折返几下命中率就爆表了
-			if world.damage(b, wave_damage, self) and not bool(w.get("landed", false)):
-				w["landed"] = true
-				note_skill_hit()
+			if world.damage(b, wave_damage, self):
+				# 音乐不走命中触发（2026-12-11 用户改口径）：只要有波就一直唱，
+				# 由 update 里的 _seq_music 按节拍推进，这里一声音都不发
+				# 一道波扫到几个人都只记一次命中，不然折返几下命中率就爆表了
+				if not bool(w.get("landed", false)):
+					w["landed"] = true
+					note_skill_hit()
 
 		# 禁锢只在「原波刚过、反射波头一次回来」那一下给，只给一次。
 		# 要是之后每折返一遍都定身，人就被钉死在原地出不来了
@@ -279,10 +603,16 @@ func draw_under(ci, font) -> void:
 		# 快消失的最后一小段淡出，别硬切
 		var fade: float = clampf((life - t) / (life * 0.22), 0.0, 1.0)
 		var pts := _front(w["o"], D, rect)
+		# 2026-12-11 用户：「多彩指的是音波而不是上面的小音符」
+		#   → 颜色逐点铺，波前本身就是一道彩虹；小音符改成单色白。
+		var cols := _rainbow(pts.size(), t, fade)
 
-		ci.draw_polyline(pts, Color(WAVE_COL, 0.10 * fade), wave_band * 2.1)
-		ci.draw_polyline(pts, Color(WAVE_COL, 0.46 * fade), wave_band)
-		ci.draw_polyline(pts, Color(WAVE_CORE, 0.80 * fade), wave_band * 0.34)
+		# 三层描边的【宽度和透明度】跟原来一模一样，只把颜色换成彩虹：
+		#   外柔光 0.10 / 主体 0.46 / 内芯 0.80（以前是哪个数现在还是哪个数，
+		#   否则看上去会凭空胖一圈 —— 用户 2026-12-11 一眼睛就看出来了）
+		ci.draw_polyline_colors(pts, _fade_cols(cols, 0.10), wave_band * 2.1)
+		ci.draw_polyline_colors(pts, _fade_cols(cols, 0.46), wave_band)
+		ci.draw_polyline_colors(pts, _core_cols(cols), wave_band * 0.34)
 
 		_draw_notes(ci, font, pts, t, fade)
 
@@ -354,26 +684,149 @@ func _exit_dist(p: Vector2, d: Vector2, rect: Rect2) -> float:
 	return maxf(t, 0.0)
 
 
+# 波前的彩虹：沿一圈铺【两整圈】色相。
+#   ⚠ 为什么是整数圈：pts 首尾是同一个点（一圈 0..TAU），铺 1.0 圈会在接缝处
+#     从紫红硬切回红，看得出一道疤。铺 2 圈首尾色相一致，接缝自己就藏住了。
+func _rainbow(n: int, t: float, fade: float) -> PackedColorArray:
+	var out := PackedColorArray()
+	if n <= 0:
+		return out
+	var denom: float = float(maxi(n - 1, 1))
+	for i in n:
+		var h: float = fmod(float(i) / denom * 2.0 + t * 0.16, 1.0)
+		out.append(Color.from_hsv(h, 0.74, 1.0, 1.0))
+	return out
+
+
+# 外圈柔光：同一批颜色整体压暗
+func _fade_cols(src: PackedColorArray, a: float) -> PackedColorArray:
+	var out := PackedColorArray()
+	for c in src:
+		out.append(Color(c.r, c.g, c.b, a))
+	return out
+
+
+# 内芯：颜色往白里提。
+#   ⚠ 提得多一点（0.22 本色 + 0.78 白）是有意的：原来这道芯是 WAVE_CORE（近白淡紫），
+#     现在只换色，观感得跟以前那道近白的亮线对得上，不能变成一条饱和的彩线。
+func _core_cols(src: PackedColorArray) -> PackedColorArray:
+	var out := PackedColorArray()
+	for c in src:
+		out.append(Color(c.r * 0.22 + 0.78, c.g * 0.22 + 0.78, c.b * 0.22 + 0.78, 0.80))
+	return out
+
+
+# 音符挂在波前上，跟着波一起在场地里跑。
+# 2026-12-11 用户：「多彩指的是音波而不是上面的小音符」→ 音符统一成白色，
+# 让彩虹留在波上，别两边都花。
+const NOTE_COL := Color(1.0, 0.99, 1.0)
+
+
 # 音符挂在波前上，跟着波一起在场地里跑
 func _draw_notes(ci, font, pts: PackedVector2Array, t: float, fade: float) -> void:
 	var n: int = maxi(0, int(note_count))
 	if n <= 0 or pts.size() < 2:
 		return
 
-	var fs := 40
 	for i in n:
 		var pos_i: float = float(i) / float(n) * float(pts.size() - 1) + t * 16.0
 		var idx: int = int(pos_i) % (pts.size() - 1)
 		if idx < 0:
 			idx += pts.size() - 1
 		var p: Vector2 = pts[idx]
-		var txt: String = "♪" if i % 2 == 0 else "♫"
+		# 上下轻轻起伏，不是死钉在线上
+		p.y += sin(t * 5.2 + float(i) * 1.7) * 5.0
+		var fs: int = 40 + int(6.0 * sin(t * 4.0 + float(i) * 2.3))
+		var txt: String = "♪"   # ⚠ 只用 ♪：♫ 在内置字体里是缺字，画出来是一截方块
 		var w2: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var col := Color(1.0, 0.96, 1.0, 0.95 * fade)
-		ci.draw_string_outline(font, p + Vector2(-w2 * 0.5, fs * 0.35), txt,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0.28, 0.10, 0.45, 0.55 * fade))
-		ci.draw_string(font, p + Vector2(-w2 * 0.5, fs * 0.35), txt,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+		var base: Vector2 = p + Vector2(-w2 * 0.5, fs * 0.35)
+		# 三层：深色外发光 → 白色内描边 → 白字面
+		#   只描一层深色的话，白字在深场地里会糊成一团
+		ci.draw_string_outline(font, base, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7,
+			Color(0.10, 0.06, 0.18, 0.55 * fade))
+		ci.draw_string_outline(font, base, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3,
+			Color(WAVE_CORE, 0.45 * fade))
+		ci.draw_string(font, base, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+			Color(NOTE_COL, 0.96 * fade))
+
+
+# ═══════════════════════════════════════════════════════════════
+#  本体（2026-12-11 用户：「优化一下音符球，精致外貌」）
+#
+#  长成一张黑胶唱片：深紫黑的盘面 + 一圈圈密纹 + 缓慢转动的反光，
+#  中心压一张彩色标签写着音符，标签颜色跟着 color 走（玩家改球色它跟着变）。
+#
+#  ⚠ 纯画法。碰撞半径 / 掩码 / 判定一个数都没动，球还是那颗 62 半径的圆。
+# ═══════════════════════════════════════════════════════════════
+const VINYL_BASE := Color("#1d1529")
+const VINYL_DEEP := Color("#0c0813")
+const GROOVE_COL := Color(0.60, 0.47, 0.88)
+
+func _draw_body(ci, font) -> void:
+	var r := radius
+	var t: float = body_t
+
+	# ① 贴地的暗影：往下偏一丁点，球才像「立在场地上」而不是贴纸
+	ci.draw_circle(pos + Vector2(0.0, r * 0.07), r * 1.01, Color(0, 0, 0, 0.26))
+	# ② 盘面
+	ci.draw_circle(pos, r, VINYL_BASE)
+	# ③ 盘缘压暗：外两圈一层比一层深，做出厚度
+	ci.draw_arc(pos, r - 1.0, 0.0, TAU, 72, Color(VINYL_DEEP, 0.92), 5.0)
+	ci.draw_arc(pos, r - 5.0, 0.0, TAU, 72, Color(VINYL_DEEP, 0.45), 4.0)
+
+	# ④ 密纹：0.46r → 0.97r 铺 30 圈，明暗交错 —— 真黑胶就是这质感
+	var rings: int = 30
+	for i in rings:
+		var k: float = float(i) / float(rings - 1)
+		var gr: float = r * (0.46 + 0.51 * k)
+		var ga: float = 0.055 + 0.045 * (0.5 + 0.5 * sin(k * 42.0 + 1.2))
+		ci.draw_arc(pos, gr, 0.0, TAU, 56, Color(GROOVE_COL, ga), 1.3)
+	# 每隔一段来一道亮些的「音轨分隔」
+	for i in 3:
+		ci.draw_arc(pos, r * (0.58 + 0.16 * float(i)), 0.0, TAU, 64,
+			Color(GROOVE_COL, 0.16), 1.8)
+
+	# ⑤ 两道反光：绕盘慢慢转，唱片「在转」的感觉全靠它
+	var spin: float = t * 0.85
+	for i in 2:
+		var ang: float = spin + PI * float(i)
+		ci.draw_arc(pos, r * 0.80, ang - 0.42, ang + 0.42, 18,
+			Color(1.0, 0.98, 1.0, 0.12), r * 0.16)
+		ci.draw_arc(pos, r * 0.58, ang - 0.30, ang + 0.30, 14,
+			Color(1.0, 0.98, 1.0, 0.07), r * 0.11)
+
+	# ⑥ 中心标签：一道暗沟隔开 + 彩色圆标 + 白音符
+	var lr: float = r * 0.40
+	ci.draw_arc(pos, lr + 2.5, 0.0, TAU, 56, Color(VINYL_DEEP, 0.85), 3.0)
+	ci.draw_circle(pos, lr, color)
+	ci.draw_arc(pos, lr, 0.0, TAU, 48, Color(1, 1, 1, 0.30), 1.6)
+	# 标签里一道左上打来的细高光，别让它变成一块死色
+	ci.draw_arc(pos, lr * 0.78, PI * 1.08, PI * 1.62, 16, Color(1, 1, 1, 0.16), 2.2)
+
+	var fs: int = int(clampf(r * 0.46, 18.0, 46.0))
+	var mark := "♪"
+	var mw: float = font.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var mbase: Vector2 = pos + Vector2(-mw * 0.5, fs * 0.36)
+	ci.draw_string_outline(font, mbase, mark, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3,
+		Color(0.06, 0.03, 0.10, 0.55))
+	ci.draw_string(font, mbase, mark, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+		Color(1.0, 0.98, 1.0, 0.95))
+	# 中心轴孔
+	ci.draw_circle(pos, maxf(r * 0.045, 1.6), Color(VINYL_DEEP, 0.90))
+
+	# ⑦ 外缘高光（左上）+ 底色反光（右下），体积感
+	ci.draw_arc(pos, r - 2.2, PI * 1.02, PI * 1.62, 22, Color(1, 1, 1, 0.30), 2.6)
+	ci.draw_arc(pos, r - 2.2, PI * 0.06, PI * 0.52, 18, Color(GROOVE_COL, 0.22), 2.2)
+
+
+# 本体全归自己画了，main 不许再画那个实心圆（球库/名单/图鉴也走这条路，
+# 不返 true 的话球库里会是一颗纯色紫球，跟场上这张唱片对不上）
+func has_custom_body() -> bool:
+	return true
+
+# 冷却进度环画在 r+16（线宽 7，外沿到 1.31r），图标不整体缩一档会被格子裁掉
+func icon_margin() -> float:
+	return 1.33
 
 
 func draw_extra(ci, font) -> void:
@@ -381,6 +834,17 @@ func draw_extra(ci, font) -> void:
 		return
 
 	var r := radius
+	# 本体先画，涟漪 / 冷却环再盖上去
+	_draw_body(ci, font)
+
+	# 节奏脉冲：一圈细环从球面一直荡到 2.1 倍半径
+	#   2026-12-11 用户：「自身一直释放节奏脉冲，但只是动画效果」→ 只有画，不碰任何判定
+	for pu in pulses:
+		var pk: float = clampf(float(pu["t"]) / PULSE_LIFE, 0.0, 1.0)
+		var pfd: float = (1.0 - pk) * (1.0 - pk)
+		var pr: float = r * (1.02 + 1.05 * pk)
+		ci.draw_arc(pos, pr, 0.0, TAU, 72, Color(WAVE_COL, 0.42 * pfd), 2.4 + 4.0 * pfd)
+		ci.draw_arc(pos, pr, 0.0, TAU, 72, Color(WAVE_CORE, 0.22 * pfd), 1.4)
 
 	# 撞上那一瞬间：一圈光从球体表面冒出来，往外荡开
 	# 起始半径就贴着球面（0.96r），所以看着是「从表面出来」，不是从球心长出来的
@@ -420,12 +884,11 @@ func draw_extra(ci, font) -> void:
 	ci.draw_arc(pos, r + 16.0, -PI * 0.5, -PI * 0.5 + TAU * t2, 64,
 		Color(WAVE_COL, 0.95), 7.0)
 
-	# 球面正中一个音符
-	var fs: int = int(clampf(r * 0.62, 22.0, 52.0))
-	var mark := "♪"
-	var mw: float = font.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	ci.draw_string(font, pos + Vector2(-mw * 0.5, fs * 0.36), mark,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.98, 1.0, 0.92))
+	# 球面正中那个音符已经画进 _draw_body 的中心标签里了，这里不再重复画
+
+	# 挨打白闪：本体自己画以后，main 那一层闪白不会再补，得自己来
+	if flash > 0.02:
+		ci.draw_circle(pos, r, Color(1, 1, 1, flash * 0.26))
 
 
 # 给侧边数据卡用的一句话状态

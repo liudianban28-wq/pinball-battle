@@ -20,6 +20,9 @@ var sword_angle := 0.0
 var sword_speed := 0.0          # 当前转速（圈/秒），开战时从 start 起算
 var sword_hits := {}            # 当前正在穿过的球，离开后才会重新计伤
 
+# 命中时的金属碰撞音（三把质感分开，音色由 `_工具/_造剑客音效.py` 合成）
+const CLASH_KEYS := ["sword_clash_a", "sword_clash_b", "sword_clash_c"]
+
 
 func _init() -> void:
 	display_name = "剑客"
@@ -96,7 +99,7 @@ func _swing_sword(prev_angle: float) -> void:
 		for other in foe_pool():
 			if other == self or other.is_gone():
 				continue
-			if _seg_point_dist(p1, p2, other.pos) < other.radius:
+			if _seg_point_dist(p1, p2, other.pos) < other.hit_radius():
 				touched[other] = true
 
 	# 这一帧扫到过 → 没记录就扣一次；扫不到 → 解除锁定，下次再算新的一下
@@ -107,6 +110,16 @@ func _swing_sword(prev_angle: float) -> void:
 			if not sword_hits.has(other):
 				sword_hits[other] = true
 				world.damage(other, sword_damage, self)
+				# 金属碰撞（2026-12-11）：命中当帧响，三把音色随机挑一把、音高抖 ±8%，
+				#   连击时不会听成复读机。
+				# ⚠ 随机走 fx_randf_*（种子在基类里写死），不碰 world.rng ——
+				#   音频绝不许消费战局随机数，否则同 seed 回放会因「静音/没静音」跑出不同走向
+				var ck: String = CLASH_KEYS[int(fx_randf_range(0.0, 3.0)) % CLASH_KEYS.size()]
+				# ⚠ 音量 -1：2026-12-13 用户换成真实录音（sfx_02.mp3 → 三个变调版本），
+				#   素材本身是「短促起音 + 长衰减」，峰值只有 -1.7dB、RMS 比旧的软削波合成音
+				#   低 9dB 左右，还按旧的 -7 会闷得像隔着棉被。想更狠就往上抬，抬到 0 以上要小心
+				#   同时命中叠 24 路会糊
+				world.play_sfx(ck, other.pos, -1.0, fx_randf_range(0.92, 1.08))
 		else:
 			if sword_hits.has(other):
 				sword_hits.erase(other)

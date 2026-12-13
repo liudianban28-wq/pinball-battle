@@ -271,8 +271,10 @@ func _scene4() -> void:
 	s.phase2_accel = 0.0
 	s.atk_t = 0.0
 	# 胖的在右边，瘦的在左边，都在场里
-	var fat = Dummy.new(Vector2(1050, 700), 40.0, 3000.0)
-	var thin = Dummy.new(Vector2(400, 700), 40.0, 200.0)
+	# ⚠ 2026-12-12 新规则：近战范围内有人就出剑法、够不着才砸地。
+	#   这两颗都得摆在近战够不着的距离外（> 300px），否则砸的就不是地了
+	var fat = Dummy.new(Vector2(1150, 700), 40.0, 3000.0)
+	var thin = Dummy.new(Vector2(250, 700), 40.0, 200.0)
 	w.balls = [s, fat, thin]
 	s.world = w
 	fat.world = w
@@ -300,7 +302,7 @@ func _scene5() -> void:
 	s.phase2_interval_base = 0.05
 	s.phase2_accel = 0.0
 	s.atk_t = 0.0
-	var d = Dummy.new(Vector2(900, 700), 40.0, 3000.0)
+	var d = Dummy.new(Vector2(1200, 700), 40.0, 3000.0)   # ⚠ 500px：近战够不着，才会举剑
 	w.balls = [s, d]
 	s.world = w
 	d.world = w
@@ -349,7 +351,8 @@ func _scene6() -> void:
 		"sky_every", "sky_root_time",
 		"swing_range", "swing_deg", "swing_damage",
 		"sky_range", "sky_damage", "sky_charge",
-		"blade_len", "blade_width", "blade_scale",
+		"p2_swing_interval", "poke_interval",
+		"blade_len", "blade_width",
 		"beam_len", "beam_width", "blade_glow", "blade_glow_idle",
 		"sky_blade_glow"]
 	var missing: Array = []
@@ -359,7 +362,7 @@ func _scene6() -> void:
 	_check(missing.is_empty(), "%d 个专属参数都在（缺：%s）" % [need.size(), str(missing)])
 	# 三阶段整套和旧的两套间隔铺法必须一起消失，不然面板上留一排调了没用的滑条
 	var gone := ["dash_damage", "dash_push", "dash_speed", "dash_charge",
-		"dash_shock_w", "dash_blade_scale",
+		"dash_shock_w", "dash_blade_scale", "blade_scale",
 		"interval_base", "interval_step", "interval_min", "interval_floor",
 		"phase2_interval",
 		"phase1_time", "phase1_swings", "phase1_ramp",
@@ -467,7 +470,7 @@ func _scene8() -> void:
 	s4.sky_every = 1
 	s4.phase2_accel = 0.0
 	s4.phase2_interval_min = 0.05
-	var d4 = Dummy.new(Vector2(900, 700), 40.0, 999999.0)
+	var d4 = Dummy.new(Vector2(1200, 700), 40.0, 999999.0)   # ⚠ 500px：近战够不着，才会砸地
 	w4.balls = [s4, d4]
 	s4.world = w4
 	d4.world = w4
@@ -516,7 +519,7 @@ func _scene9() -> void:
 	s0.sky_blade_glow = 0.0
 	s0.phase2_interval_base = 0.30
 	s0.phase2_accel = 0.0
-	var d0 = Dummy.new(Vector2(820, 700), 40.0, 999999.0)
+	var d0 = Dummy.new(Vector2(1200, 700), 40.0, 999999.0)   # ⚠ 500px：近战够不着，才会砸地
 	w.balls = [s0, d0]
 	s0.world = w
 	d0.world = w
@@ -589,7 +592,7 @@ func _scene10() -> void:
 	s4.sky_root_time = 1.2
 	s4.phase2_interval_base = 0.3
 	s4.phase2_accel = 0.0
-	var d4 = Dummy.new(Vector2(820, 700), 40.0, 999999.0)
+	var d4 = Dummy.new(Vector2(1200, 700), 40.0, 999999.0)   # ⚠ 500px：近战够不着，才会砸地
 	w4.balls = [s4, d4]
 	s4.world = w4
 	d4.world = w4

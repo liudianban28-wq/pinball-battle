@@ -536,7 +536,7 @@ func _tick_spin(dt: float) -> void:
 			maxi(int(ceil(turns)) - 1, 0))
 		if int(spin_hits.get(b.get_instance_id(), -1)) >= lap:
 			continue     # 这一圈已经扫过他一次了
-		if pos.distance_to(b.pos) <= tip_r + b.radius:
+		if pos.distance_to(b.pos) <= tip_r + b.hit_radius():
 			spin_hits[b.get_instance_id()] = lap
 			if world.damage(b, spin_damage * _ult_mult(), self):
 				note_skill_hit()
@@ -592,7 +592,7 @@ func _tick_throw(dt: float) -> void:
 	for b in world.balls:
 		if b == self or b.is_gone() or is_ally(b):
 			continue
-		if _seg_hits_circle(old_tip, new_tip, b.pos, b.radius + reach_extra):
+		if _seg_hits_circle(old_tip, new_tip, b.pos, b.hit_radius() + reach_extra):
 			thrust_hit = b
 			if world.damage(b, thrust_damage * _ult_mult(), self):
 				note_skill_hit()
@@ -1204,7 +1204,7 @@ func _tick_back(dt: float) -> void:
 				continue
 			if back_hits.has(b.get_instance_id()):
 				continue                       # 整段回程每人只吃一下
-			if _seg_hits_circle(prev_pos, spear_pos, b.pos, tip_r + b.radius):
+			if _seg_hits_circle(prev_pos, spear_pos, b.pos, tip_r + b.hit_radius()):
 				back_hits[b.get_instance_id()] = true
 				if world.damage(b, back_damage * _ult_mult(), self):
 					note_skill_hit()

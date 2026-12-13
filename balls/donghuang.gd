@@ -192,7 +192,7 @@ func _tick_orbs(dt: float) -> void:
 			continue
 		if is_ally(other):
 			continue
-		var touch: float = orr + other.radius
+		var touch: float = orr + other.hit_radius()
 		var touch2: float = touch * touch
 		for i in n:
 			var p := orb_pos(i)

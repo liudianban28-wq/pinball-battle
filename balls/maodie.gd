@@ -202,7 +202,7 @@ func _huff() -> void:
 				continue
 			var dv: Vector2 = b.pos - pos
 			var dist: float = dv.length()
-			if dist > huff_range + b.radius:
+			if dist > huff_range + b.hit_radius():
 				continue
 			# 贴脸的算命中；否则要在锥口张角里才算
 			if dist > 0.001 and (dv / dist).dot(dir) < cos_lim:
@@ -372,7 +372,7 @@ func _claw() -> bool:
 				if got.has(sd):
 					continue      # 这一下已经中了，别再拿同组的另外两道算一遍
 				# 爪痕是一条弯的线，按「球心到这条折线的最近距离」判
-				if _dist_to_line(b.pos, ln["pts"]) <= width + b.radius:
+				if _dist_to_line(b.pos, ln["pts"]) <= width + b.hit_radius():
 					got[sd] = true
 			if got.is_empty():
 				continue

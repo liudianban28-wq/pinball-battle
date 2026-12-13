@@ -26,7 +26,10 @@ func request(owner) -> void:
 func tick(world, dt: float) -> void:
 	for form in forms.keys():
 		forms[form].left -= dt
-		if (forms[form].left <= 0.0 or not form.alive) and not _held(form):
+		var timeout: bool = forms[form].left <= 0.0
+		if not form.alive and not _held(form):
+			end_form(world, form)
+		elif timeout and not _held(form) and not _form_busy(form):
 			end_form(world, form)
 		elif form.alive and not form.pending_death:
 			forms[form].owner.tick_needles(form, dt)
@@ -47,6 +50,12 @@ func tick(world, dt: float) -> void:
 				options.append(b)
 		if not options.is_empty():
 			begin_form(world, owner, options[world.rng.randi_range(0, options.size() - 1)])
+
+
+# 模仿体自己「脱手」的技能还没打完（防空球的空袭就是）：变身超时也不换回去。
+# 换回去会走 end_form() → interrupt_skill()，把在跑的炮火当场掐死。
+func _form_busy(b) -> bool:
+	return b.has_method("holds_form") and b.holds_form()
 
 
 # Some skills hold a direct target reference. Don't swap a target out of an active hold.

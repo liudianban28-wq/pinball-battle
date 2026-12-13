@@ -500,10 +500,10 @@ func _update_bolts(dt: float) -> void:
 				continue
 			# ⚠ 要的是【命中点】，不是「中没中」——
 			#   判定点就是火球的头（弹头锚在 p 上），命中时它离目标球心
-			#   正好是 o.radius + br，也就是【贴着球面外面一点点】。
+			#   正好是 o.hit_radius() + br，也就是【贴着球面外面一点点】。
 			#   以前爆炸一律放在目标球心，差了整整一个球半径（70px），
 			#   看着就像「炸的地方跟火球对不上」。
-			var hitp: Vector2 = _seg_hit_point(p, np, o.pos, o.radius + br)
+			var hitp: Vector2 = _seg_hit_point(p, np, o.pos, o.hit_radius() + br)
 			if hitp == Vector2.INF:
 				continue
 			# ⚠ 一颗火球 = 一份伤害（用户 2026-10-31：「一个球对应一个伤害」）
@@ -603,7 +603,7 @@ func _seg_hit_point(a: Vector2, b: Vector2, c: Vector2, r: float) -> Vector2:
 # 这个球算不算站在某个阵里。按球心算，再多给一点身子，半个身子探进来也算
 func _inside(s, b) -> bool:
 	var sp: Vector2 = s["p"]
-	return sp.distance_to(b.pos) <= float(s["r"]) + b.radius * 0.6
+	return sp.distance_to(b.pos) <= float(s["r"]) + b.hit_radius() * 0.6
 
 
 # 站在几个阵里 —— 重叠几层就是几份效果，这就是「叠加」的全部实现

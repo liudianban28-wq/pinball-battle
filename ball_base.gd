@@ -785,6 +785,79 @@ func collision_radius() -> float:
 	return radius
 
 
+# ── 命中半径（挨打 / 被技能扫到用的那个圈）──
+# 默认就是 radius。**所有攻击方判定「有没有打到人」一律问这个**，别直接读 radius。
+#
+# ⚠ 为什么单独开一个：有的球在某些阶段里身体会缩（龙卷球强化时缩到一半），
+#   但 radius 是【存档参数】，运行时改它迟早会被 _save_roster() 存成永久值，
+#   玩家的数值就废了（2026-11-07 栽过一次，绝不重来）。
+#   所以「看起来多大」和「实际多好打」都用这个只读的函数表达，radius 永远不动。
+#
+# ⚠ 跟 collision_radius() 的区别：那个是【物理顶撞】半径（护盾比本体大一圈时用的），
+#   这个是【挨打】半径。龙卷缩小的时候两个都该小，但语义不要混。
+func hit_radius() -> float:
+	return radius
+
+
+# 弹药撞「可阻挡实体」（笼壁这类 contact_prop）—— 就地改 b 的 pos/vel，返回 true = 弹开了。
+#   协议：实体实现 block_projectile(b, pad)。
+#   ⚠ 笼壁是 contact_prop 不是球，所以不能走 foe_pool 那一套；这是专门的入口。
+func bounce_off_props(b, pad: float) -> bool:
+	if world == null:
+		return false
+	var hit := false
+	for pr in world.contact_props:
+		if pr == null or not is_instance_valid(pr):
+			continue
+		if not pr.has_method("block_projectile"):
+			continue
+		if pr.block_projectile(b, pad):
+			hit = true
+	return hit
+
+
+# 球被技能【硬推】的时候撞「可阻挡实体」（笼壁这类 contact_prop）。
+#   from = 这一步之前的位置，want = 想去的位置，dir = 推的方向（长度保留）
+#   返回 {pos, dir, hit}
+#
+#   ⚠ 跟上面 bounce_off_props 不是一回事：那个服务【弹体】（东西自己有 pos/vel）；
+#     这个服务【球的强制位移】——位移和方向都由技能自己保管（曼巴的 _hit_dir），
+#     球身上的 vel 根本没人看，所以必须把位移和方向一起交出去修。
+#   实体协议：block_shove(from, want, pad, dir)。
+func shove_off_props(from: Vector2, want: Vector2, pad: float, dir: Vector2) -> Dictionary:
+	var res := {"pos": want, "dir": dir, "hit": false}
+	if world == null:
+		return res
+	for pr in world.contact_props:
+		if pr == null or not is_instance_valid(pr):
+			continue
+		if not pr.has_method("block_shove"):
+			continue
+		var got: Dictionary = pr.block_shove(from, res["pos"], pad, res["dir"])
+		res["pos"] = got["pos"]
+		res["dir"] = got["dir"]
+		if bool(got["hit"]):
+			res["hit"] = true
+	return res
+
+
+# 线段有没有被「可阻挡实体」（目前就是囚笼壁）挡住。
+#   ⚠ 只问 contact_props 的 segment_block()，【不碰】法战的屏障名单
+#     （那是 barrier_block 的活，名单是硬的，别混）。
+#   给「一帧瞬移一段距离、撞了就消失」的弹体用：魔术线这类。
+func blocked_by_props(from: Vector2, to: Vector2) -> bool:
+	if world == null:
+		return false
+	for pr in world.contact_props:
+		if pr == null or not is_instance_valid(pr):
+			continue
+		if not pr.has_method("segment_block"):
+			continue
+		if pr.segment_block(from, to) != null:
+			return true
+	return false
+
+
 # ── 次数护盾（通用机制）────────────────────────────────────────
 # 整下吞掉一次伤害。由 main.damage() 在扣血之前问一句：
 #   返回 true  = 这一下被盾吃了 → 不扣血、不给进攻方记伤害、不算「打到人」

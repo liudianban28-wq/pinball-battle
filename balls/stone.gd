@@ -289,7 +289,7 @@ func _rock_hit(p: Vector2):
 		# 队友身上直接穿过去，别让巨石砸自己人身上就地炸掉
 		if b == self or b.is_gone() or is_ally(b):
 			continue
-		if p.distance_to(b.pos) <= rr + b.radius:
+		if p.distance_to(b.pos) <= rr + b.hit_radius():
 			return b
 	return null
 
@@ -306,7 +306,7 @@ func _blast(p: Vector2) -> void:
 	for b in foe_pool():
 		if b == self or b.is_gone():
 			continue
-		if b.pos.distance_to(p) <= rock_blast_r + b.radius:
+		if b.pos.distance_to(p) <= rock_blast_r + b.hit_radius():
 			world.damage(b, dmg, self)
 
 

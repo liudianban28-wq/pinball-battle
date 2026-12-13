@@ -302,6 +302,8 @@ const BALL_TYPES := [
 	preload("res://balls/trident.gd"),
 	preload("res://balls/curling.gd"),
 	preload("res://balls/magician.gd"),
+	preload("res://balls/anti_air.gd"),
+	preload("res://balls/cage.gd"),
 ]
 
 # 2026-11-26 用户：「把芙芙球移除球库吧，但是在代码里留着」
@@ -726,6 +728,22 @@ const SFX_KEYS := {
 	# 台词「我是利剑，也是火焰。」—— 用户 2026-11-12 给的录屏（233238）里那句，
 	# 开大火雨跟 cast 同一帧念。wav 裸 PCM，零预热，当帧就响
 	"talulah_line": "talulah_line.wav",
+	# 防空球（2026-12-10 用户给的录音）：警报 2 倍速 + 轰炸背景，都是 wav
+	#   · aa_raid_alarm —— 用户在用的那条警报录音，2 倍速，警报期间循环
+	#   · aa_raid_bomb  —— 开始轰炸时铺底，播一次，允许提前播完
+	"aa_raid_alarm": "aa_raid_alarm.wav",
+	"aa_raid_bomb": "aa_raid_bomb.wav",
+	# 单发炮弹爆炸（用户 2026-12-10 给的第二段录音剪出来的），每次爆炸独立播一个
+	"aa_shell": "aa_shell.wav",
+	# 剑客球（原「剑士」）的金属碰撞：三把质感分开，命中时随机挑一把 + 抖一点音高，
+	# 免得连击听成复读机。合成脚本 `_工具/_造剑客音效.py`，想换质感改那里重跑
+	#   · a —— 清脆短鸣（高频、衰减快）
+	#   · b —— 厚实重击（带一记低频闷底）
+	#   · c —— 短促擦击（最亮最短，快速连击用）
+	# ⚠ 用 wav 不用 ogg：wav 是裸 PCM 零预热，命中当帧就响（同 mamba_elbow 的理由）
+	"sword_clash_a": "sword_clash_a.wav",
+	"sword_clash_b": "sword_clash_b.wav",
+	"sword_clash_c": "sword_clash_c.wav",
 }
 
 var _sfx_cache := {}         # key → AudioStream；null = 查过了，没有这个文件
@@ -734,6 +752,8 @@ var _sfx_cache := {}         # key → AudioStream；null = 查过了，没有�
                              #   第一次命中缓存就会刷一条 SCRIPT ERROR
 var _sfx_pool: Array = []    # AudioStreamPlayer 池，复用，不每次 new
 var _sfx_next := 0
+var _named_sfx := {}         # 名字 → AudioStreamPlayer。需要「循环」「中途掐掉」的长期音用这个
+                             # ⚠ 别塞进 _sfx_pool：池子是轮转复用的，会被别的音顶掉
 
 
 # 播一个音效。at 先留着（以后换 2D 声源做定位用），现在不参与播放
@@ -753,6 +773,43 @@ func play_sfx(key: String, at: Vector2 = Vector2(-1.0, -1.0), vol_db: float = 0.
 	p.play()
 	if trace and at.x >= 0.0:
 		pass          # 位置只用来调试打印，不影响播放
+
+
+# 命名通道：同一个名字只占一个播放器，可循环、可中途 stop。
+#   loop=true 时会 duplicate 一份流再开循环 —— 绝不能直接改缓存里那份，
+#   否则别的球播同一个 key 也会跟着循环。
+func play_sfx_named(name: String, key: String, vol_db: float = 0.0,
+		pitch: float = 1.0, loop: bool = false) -> void:
+	if key == "" or embed_mode:
+		return
+	var st: AudioStream = _sfx_stream(key)
+	if st == null:
+		return
+	var p: AudioStreamPlayer = _named_sfx.get(name)
+	if p == null or not is_instance_valid(p):
+		p = AudioStreamPlayer.new()
+		p.name = "SFX_" + name
+		add_child(p)
+		_named_sfx[name] = p
+	if loop:
+		var dup = st.duplicate()
+		if dup is AudioStreamWAV:
+			dup.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			dup.loop_begin = 0
+			dup.loop_end = int(dup.get_length() * float(dup.mix_rate))
+		p.stream = dup
+	else:
+		p.stream = st
+	p.volume_db = vol_db
+	p.pitch_scale = clampf(pitch, 0.05, 4.0)
+	p.play()
+
+
+func stop_sfx_named(name: String) -> void:
+	var p = _named_sfx.get(name)
+	if p != null and is_instance_valid(p):
+		p.stop()
+		p.stream = null
 
 
 func _sfx_stream(key: String):
@@ -1129,11 +1186,52 @@ func _backup_path() -> String:
 	return save_path.get_basename() + ".bak.json"
 
 
+# ═══════════════ 存档快照（2026-12-13 用户立规：不许再出现数值被冲） ═══════════════
+const SNAPSHOT_DIR := "user://快照"
+const SNAPSHOT_KEEP := 40
+
+
+func _snapshot_roster() -> void:
+	# 每次真正写盘之前，先把上一版存一份到 user://快照/，按分钟去重、只留最近 40 份。
+	# 出任何事都能按时间点倒退回去；临时存档（自检、出图）不占坑位。
+	if rogue_mode or save_path != SAVE_PATH:
+		return
+	if not FileAccess.file_exists(save_path):
+		return
+	var abs_dir := ProjectSettings.globalize_path(SNAPSHOT_DIR)
+	DirAccess.make_dir_recursive_absolute(abs_dir)
+	var dt := Time.get_datetime_dict_from_system()
+	var nm := "roster_%04d%02d%02d_%02d%02d.json" % [
+		int(dt["year"]), int(dt["month"]), int(dt["day"]), int(dt["hour"]), int(dt["minute"])]
+	var dst := SNAPSHOT_DIR.path_join(nm)
+	if FileAccess.file_exists(dst):
+		return                      # 同一分钟只留一份
+	DirAccess.copy_absolute(ProjectSettings.globalize_path(save_path),
+		ProjectSettings.globalize_path(dst))
+	# 环形清理：文件名带时间戳，字典序＝时间序
+	var names: Array = []
+	for f in DirAccess.get_files_at(SNAPSHOT_DIR):
+		if str(f).begins_with("roster_") and str(f).ends_with(".json"):
+			names.append(str(f))
+	if names.size() <= SNAPSHOT_KEEP:
+		return
+	names.sort()
+	for i in names.size() - SNAPSHOT_KEEP:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SNAPSHOT_DIR.path_join(names[i])))
+
+
 func _save_roster() -> void:
 	# ⚠⚠ 肉鸽战斗里【绝对不许】写名单（2026-12-05 用户明确要求数据隔离）
 	#   肉鸽的玩家球和敌人是临时造出来的，这时候写盘会把名单、甚至 templates
 	#   （玩家调了半天的数值）一起冲掉。这条闸门比任何优化都重要
 	if rogue_mode:
+		return
+	# ⚠⚠⚠ 无头模式（--headless 自检 / CI）绝对不许碰玩家真实存档
+	#   2026-12-13 栽过：跑编译自检漏传 --save=，main 用默认 roster.json 启动，
+	#   退出时整份重写，把玩家调好的数值打回代码初始值。
+	#   这条闸门【不许】删、不许改成只警告 —— 宁可自检不落盘，也不能碰真档
+	if save_path == SAVE_PATH and DisplayServer.get_name() == "headless":
+		push_warning("[存档] 无头模式禁止写真实存档，本次不落盘（要落盘请显式传 --save=）")
 		return
 	# 球被删光了也要写，写空表；下次读不到有效名单就用默认阵容
 	var out: Array = []
@@ -1180,6 +1278,9 @@ func _save_roster() -> void:
 				bf.store_string(old)
 				bf.close()
 
+	# ⚠ 写盘前留快照（user://快照/），任何事故都能按分钟退回去
+	_snapshot_roster()
+
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f == null:
 		push_warning("存档写入失败：" + save_path)
@@ -1198,7 +1299,7 @@ func _save_roster() -> void:
 
 # 读成功返回 true；没存档 / 存档坏了都返回 false，由调用方用默认阵容
 func _load_roster() -> bool:
-	if _try_load(save_path):
+	if _try_load(save_path) and _roster_sane():
 		return true
 
 	# 主存档读不出来：留一份现场，再从备份捞
@@ -1217,6 +1318,27 @@ func _load_roster() -> bool:
 			return true
 
 	return false
+
+
+# 存档「体检」（2026-12-13 加）：json 语法没毛病不代表数据没被冲。
+# templates 是作者调过的那套参数的总仓库，正常有 20+ 套；被某次事故整体重建
+# 就会塌到个位数、或者每颗球的血量/半径变成 0。这种档宁可当它坏了，
+# 去捞备份，也不要拿它覆盖玩家的手感。
+func _roster_sane() -> bool:
+	if templates.is_empty():
+		return true     # 老存档没有 templates，交给后面的「从名单补一份」逻辑
+	var bad := 0
+	for k in templates:
+		var t = templates[k]
+		if typeof(t) != TYPE_DICTIONARY:
+			bad += 1
+			continue
+		if t.has("hp") and float(t["hp"]) <= 0.0:
+			bad += 1
+		elif t.has("radius") and float(t["radius"]) <= 0.0:
+			bad += 1
+	# 坏掉的占比不到 1/4 就算正常（个别球被删干净是玩家的自由）
+	return bad * 4 < templates.size()
 
 
 func _try_load(path: String) -> bool:
@@ -1356,6 +1478,234 @@ func _notification(what: int) -> void:
 #  第一级：球的列表
 # ═══════════════════════════════════════════════════════════════
 
+# ═══════════════════════════════════════════════════════════════
+#  数值库（2026-12-13 用户立规）
+#    一整套调好的参数 = 一个「版本」，存在 user://数值库/ 里。
+#    游戏内列表直接看得到；双击 = 启用；「复制」把整版变成一段文本，
+#    别人游戏里按「粘贴」就装上同一套。不用去翻电脑文件夹。
+# ═══════════════════════════════════════════════════════════════
+const LOADOUT_DIR := "user://数值库"
+
+var _loadout_hint: Label = null
+
+
+func _loadout_stamp() -> String:
+	var dt := Time.get_datetime_dict_from_system()
+	return "%04d%02d%02d_%02d%02d%02d" % [
+		int(dt["year"]), int(dt["month"]), int(dt["day"]),
+		int(dt["hour"]), int(dt["minute"]), int(dt["second"])]
+
+
+func _loadout_files() -> Array:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(LOADOUT_DIR))
+	var out: Array = []
+	for f in DirAccess.get_files_at(LOADOUT_DIR):
+		var s := str(f)
+		if s.begins_with("loadout_") and s.ends_with(".json"):
+			out.append(s)
+	out.sort()
+	out.reverse()          # 时间戳新的排前面
+	return out
+
+
+func _loadout_apply(payload: Dictionary) -> bool:
+	var tpl = payload.get("templates", null)
+	if typeof(tpl) != TYPE_DICTIONARY or (tpl as Dictionary).is_empty():
+		return false
+	templates = (tpl as Dictionary).duplicate(true)
+	for b in balls:
+		var scr = b.get_script()
+		if scr is Script:
+			var t: Dictionary = templates.get(scr.resource_path, {})
+			if not t.is_empty():
+				_apply_saved(b, t)
+		b.hp = b.max_hp          # _apply_saved 只写 max_hp，当前血得跟着抬
+	if payload.has("time_limit"):
+		time_limit = float(payload["time_limit"])
+	var ar = payload.get("arena", null)
+	if typeof(ar) == TYPE_DICTIONARY:
+		arena_side = clampf(float(ar.get("side", arena_side)), ARENA_MIN, ARENA_MAX)
+		arena_custom = bool(ar.get("custom", false))
+		ARENA = Rect2(Vector2.ZERO, Vector2(arena_side, arena_side))
+	_save_roster()
+	return true
+
+
+func _loadout_save() -> void:
+	var payload := {
+		"name": "版本 " + _loadout_stamp(),
+		"saved_at": Time.get_datetime_string_from_system(false, false).replace("T", " "),
+		"templates": templates.duplicate(true),
+		"time_limit": time_limit,
+		"arena": {"side": arena_side, "custom": arena_custom},
+	}
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(LOADOUT_DIR))
+	var fn := "loadout_%s.json" % _loadout_stamp()
+	var f := FileAccess.open(LOADOUT_DIR.path_join(fn), FileAccess.WRITE)
+	if f == null:
+		_loadout_toast("保存失败，写不进去")
+		return
+	f.store_string(JSON.stringify(payload, "\t"))
+	f.close()
+	_open_data_library()          # 重进刷新列表，新版本就在最上面
+
+
+func _loadout_paste() -> void:
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+		_loadout_toast("这个环境不支持剪贴板")
+		return
+	var txt := DisplayServer.clipboard_get().strip_edges()
+	if txt == "":
+		_loadout_toast("剪贴板是空的")
+		return
+	var parsed = JSON.parse_string(txt)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		_loadout_toast("剪贴板里不是数值文件的内容")
+		return
+	var tpl = (parsed as Dictionary).get("templates", null)
+	if typeof(tpl) != TYPE_DICTIONARY or (tpl as Dictionary).is_empty():
+		_loadout_toast("这段内容里没有数值表")
+		return
+	# 先落成一份版本，再启用 —— 以后随时能退回来
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(LOADOUT_DIR))
+	var fn := "loadout_%s_paste.json" % _loadout_stamp()
+	var f := FileAccess.open(LOADOUT_DIR.path_join(fn), FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(parsed, "\t"))
+		f.close()
+	_loadout_apply(parsed as Dictionary)
+	_open_data_library()
+
+
+func _loadout_toast(msg: String) -> void:
+	if _loadout_hint != null and is_instance_valid(_loadout_hint):
+		_loadout_hint.text = msg
+
+
+func _loadout_row(fn: String) -> Control:
+	var path := LOADOUT_DIR.path_join(fn)
+	var payload: Dictionary = {}
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(parsed) == TYPE_DICTIONARY:
+		payload = parsed
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.gui_input.connect(func(ev: InputEvent) -> void:
+		var mb := ev as InputEventMouseButton
+		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.double_click:
+			if _loadout_apply(payload):
+				_open_data_library()
+	)
+
+	var stamp := str(payload.get("saved_at", fn))
+	var nm := _label(stamp, 26, UIS.T1)
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(nm)
+
+	var cnt := 0
+	var tp = payload.get("templates", {})
+	if typeof(tp) == TYPE_DICTIONARY:
+		cnt = (tp as Dictionary).size()
+	var meta := _label("%d 套" % cnt, 22, UIS.T3)
+	meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(meta)
+
+	var use := _ghost_btn("启 用", 20)
+	use.custom_minimum_size = Vector2(120, 56)
+	use.pressed.connect(func() -> void:
+		if _loadout_apply(payload):
+			_open_data_library())
+	row.add_child(use)
+
+	var cp := _ghost_btn("复 制", 20)
+	cp.custom_minimum_size = Vector2(120, 56)
+	cp.pressed.connect(func() -> void:
+		DisplayServer.clipboard_set(FileAccess.get_file_as_string(path))
+		_loadout_toast("已复制，发给别人即可"))
+	row.add_child(cp)
+
+	var del := _ghost_btn("删", 20)
+	del.custom_minimum_size = Vector2(80, 56)
+	del.pressed.connect(func() -> void:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		_open_data_library())
+	row.add_child(del)
+	return row
+
+
+func _open_data_library() -> void:
+	state = "setup"
+	floats.clear()
+	_close_result()
+	_new_ui()
+	_expand_ui(false)
+
+	var margin := _page_margin(48)
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 16)
+	margin.add_child(root)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 20)
+	root.add_child(head)
+
+	var back := _ghost_btn("‹ 返回", 30)
+	back.custom_minimum_size = Vector2(210, 84)
+	back.pressed.connect(_open_setup)
+	head.add_child(back)
+
+	var t := _label("数 值 库", UIS.FS_HERO, UIS.T1)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.add_child(t)
+
+	root.add_child(_line())
+
+	var desc := _label("「保存当前」把你现在这一整套参数定成一个版本。双击任意一行（或点「启用」）直接换成那一版；「复制」把整版变成一段文本，别人在游戏里点「从剪贴板粘贴」就装上同一套，不用碰文件夹。每次启用/粘贴前都会自动留快照。", UIS.FS_LABEL, UIS.T3)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	root.add_child(desc)
+
+	var ops := HBoxContainer.new()
+	ops.add_theme_constant_override("separation", 14)
+	root.add_child(ops)
+
+	var save := _ghost_btn("保 存 当 前", 24)
+	save.custom_minimum_size = Vector2(240, 64)
+	save.add_theme_color_override("font_color", UIS.ACC)
+	save.pressed.connect(_loadout_save)
+	ops.add_child(save)
+
+	var paste := _ghost_btn("从剪贴板粘贴", 24)
+	paste.custom_minimum_size = Vector2(260, 64)
+	paste.pressed.connect(_loadout_paste)
+	ops.add_child(paste)
+
+	_loadout_hint = _label("", 22, UIS.ACC)
+	_loadout_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_loadout_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ops.add_child(_loadout_hint)
+
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(sc)
+
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 8)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(list)
+
+	var names := _loadout_files()
+	if names.is_empty():
+		list.add_child(_label("（还没有版本）先点上面的「保存当前」", 24, UIS.T3))
+	for fn in names:
+		list.add_child(_loadout_row(str(fn)))
+		list.add_child(_line())
+
+
 func _open_setup() -> void:
 	state = "setup"
 	floats.clear()
@@ -1406,11 +1756,21 @@ func _open_setup() -> void:
 	bk.pressed.connect(_open_codex)
 	head.add_child(bk)
 
-	var rg := _ghost_btn("肉 鸽", 22)
-	rg.custom_minimum_size = Vector2(140, 64)
-	rg.add_theme_color_override("font_color", UIS.ACC)
-	rg.pressed.connect(_open_rogue)
-	head.add_child(rg)
+	# 数值库入口（2026-12-13 用户要求）：存/取/复制/粘贴一整套调好的数值
+	var db := _ghost_btn("数 据", 22)
+	db.custom_minimum_size = Vector2(140, 64)
+	db.add_theme_color_override("font_color", UIS.ACC)
+	db.pressed.connect(_open_data_library)
+	head.add_child(db)
+
+	# ⚠ 肉鸽入口【2026-12-08 按用户要求尘封】：按钮删掉，入口没了就是没了。
+	#   _open_rogue() / rogue.gd / rogue_data.gd / start_rogue_battle() 全部原样保留，
+	#   一行代码没删 —— 想重新放开，把下面五行取消注释就能回来。
+	# var rg := _ghost_btn("肉 鸽", 22)
+	# rg.custom_minimum_size = Vector2(140, 64)
+	# rg.add_theme_color_override("font_color", UIS.ACC)
+	# rg.pressed.connect(_open_rogue)
+	# head.add_child(rg)
 
 	page.add_child(_line())
 
@@ -4264,6 +4624,20 @@ func barrier_block(from: Vector2, to: Vector2):
 		var hit = b.barrier_hit(from, to)
 		if hit != null:
 			return hit
+	# 囚笼壁（2026-12-11 用户：「囚笼壁被视为墙壁有那么难吗」）
+	#   ⚠ 走同一条路而不是给每颗球的弹体各写一遍：
+	#     上面这一串弹体（班尼火球 / 强尼炮弹 / 霰弹 / 巨石 / 塔露拉火球 /
+	#     芙芙水弹 / 宇宙炸弹 / 女皇光矢 / 大圣棒子 / 火炮视线）本来就都在问
+	#     barrier_block，笼壁在这条路上补一句，它们全部当场认它当墙。
+	#   ⚠ 道具协议 segment_block(from, to)：null = 没穿，否则返回撞点。
+	for pr in contact_props:
+		if pr == null or not is_instance_valid(pr):
+			continue
+		if not pr.has_method("segment_block"):
+			continue
+		var ph = pr.segment_block(from, to)
+		if ph != null:
+			return ph
 	return null
 
 

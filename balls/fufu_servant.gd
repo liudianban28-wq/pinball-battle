@@ -813,7 +813,7 @@ func _wave() -> void:
 		for o in foe_pool():
 			if o.is_gone() or is_friend(o):
 				continue
-			if pos.distance_to(o.pos) <= wave_radius + o.radius:
+			if pos.distance_to(o.pos) <= wave_radius + o.hit_radius():
 				world.damage(o, wave_damage, minion_master)
 	# 光圈画在芙芙那边：全场水波共用一套画法，召唤物自己不作画
 	if minion_master != null and minion_master.has_method("add_ring"):
@@ -866,7 +866,7 @@ func _bolt_hit(at: Vector2):
 	for b in foe_pool():
 		if b.is_gone() or is_friend(b):
 			continue
-		if at.distance_to(b.pos) <= b.radius + shot_size:
+		if at.distance_to(b.pos) <= b.hit_radius() + shot_size:
 			return b
 	return null
 
@@ -905,7 +905,7 @@ func _step_orbs(dt: float) -> void:
 		var to: Vector2 = tgt.pos - o["pos"]
 		var dist: float = to.length()
 		var step: float = heal_speed * dt
-		if dist <= tgt.radius + step:
+		if dist <= tgt.hit_radius() + step:
 			# 命中：同一颗弹打同一个目标越奶越少
 			var k: int = int(o["hits"].get(tgt, 0))
 			var amount: float = heal_amount * pow(heal_decay, float(k))

@@ -9,6 +9,8 @@ var vel := Vector2.ZERO
 var hits_since_launch := 0
 var _owner_ref: WeakRef
 var _touching: Dictionary = {}
+var _overlap_t: Dictionary = {}   # 球 -> 已经连续重叠了多久（判「黏住」用）
+var _stone_touch: Dictionary = {}   # 另一只小壶 -> 本帧已经撞过（别重复施加冲量）
 var _segments: Dictionary = {}
 
 
@@ -109,6 +111,88 @@ func _ordinary_response(world, b, owner, n: Vector2, center: Vector2, small_boun
 			b.vel = b.vel.bounce(n)
 
 
+# 已经叠在一起时，把位置分开（2026-12-12 用户：「时不时发现小冰壶和其他球黏在一起」）
+#   ⚠ 为什么必须单独做：整套碰撞解算只改【速度】不改【位置】，也就是「已经在圆里」时
+#     `_entry()` 返回 0、随后的 `n.dot(relative) >= -EPS` 直接 continue —— 位置一点没动。
+#     于是两颗只要重叠上（出生位置、被别的球挤进来、笼壁把它们夹在一起），
+#     就永久叠着，看上去就是黏住。
+#   ⚠ 只推【小壶】；小壶被压在墙角推不动时，才把差的那一小段推给普通球
+#     （无限质量 / 锚点 / 已经飞出去的那颗不推，推了会顶坏别人的状态机）。
+# ⚠ 必须「连续重叠够久」才动手（JAM_GRACE）：一撞上就推开会把正常的碰撞交接
+#   （主人撞小壶 → 交接速度、敌球撞静止小壶 → 只转向）全打乱，回归当场挂两条。
+#   只有真的卡死了（好几帧推不开）才算黏住。
+const JAM_GRACE := 0.12
+
+
+func _unjam(world, owner, low: Vector2, high: Vector2, delta: float) -> void:
+	for b in world.balls:
+		if not _can_touch(b, owner):
+			_overlap_t.erase(b)
+			continue
+		var need: float = _hit_radius(b, owner)
+		var d: Vector2 = pos - b.pos
+		var dist: float = d.length()
+		if dist >= need - 0.01:
+			_overlap_t.erase(b)
+			continue
+		_overlap_t[b] = float(_overlap_t.get(b, 0.0)) + delta
+		if float(_overlap_t[b]) < JAM_GRACE:
+			continue
+		_overlap_t.erase(b)
+		var n: Vector2 = d / dist if dist > 0.001 else Vector2.RIGHT
+		var push: float = need - dist
+		# ① 先推【球】，小壶自己一寸都不挪 —— 「静止小壶被撞后保持静止」是既有设计，
+		#   要解决的是「叠着不动」，不是「把小壶顶跑」。
+		if not (b.infinite_mass or b.is_anchor() or b.launched_now() or b.frozen_now()):
+			var b_before: Vector2 = b.pos
+			b.pos = world._clamp_body(b.pos - n * push, world._body_bounds(b))
+			push -= b_before.distance_to(b.pos)
+		# ② 球顶不动（贴着墙/锚点）的那一部分，才由小壶退一步
+		if push > 0.01:
+			pos = (pos + n * push).clamp(low, high)
+
+
+# 小壶对本文件的「我是小壶」标记（duck typing 用）
+func is_curling_stone() -> bool:
+	return true
+
+
+# ── 小壶 vs 小壶（2026-12-12 用户：两个冰壶球时，小冰壶之间会互相穿过去）──
+#   ⚠ 根因：小壶不是 main.balls 里的球，球对球那套解算看不见它们；
+#     而本文件原来的扫掠只遍历 world.balls，所以两只壶互相不认识、直接穿。
+#   ⚠ 位置分离按质量反比（轻的退得多），速度用等质量弹性公式（质量不同也照算）。
+func _stones_collide(world, low: Vector2, high: Vector2) -> void:
+	for pr in world.contact_props:
+		if pr == self or pr == null or not is_instance_valid(pr):
+			continue
+		if not pr.has_method("is_curling_stone"):
+			continue
+		var need: float = radius + float(pr.radius)
+		var d: Vector2 = pos - pr.pos
+		var dist: float = d.length()
+		if dist >= need:
+			_stone_touch.erase(pr)
+			pr._stone_touch.erase(self)
+			continue
+		var n: Vector2 = d / dist if dist > 0.001 else Vector2.RIGHT
+		var m1: float = maxf(mass, 0.1)
+		var m2: float = maxf(float(pr.mass), 0.1)
+		var gap: float = need - dist
+		pos = (pos + n * (gap * m2 / (m1 + m2))).clamp(low, high)
+		pr.pos = (pr.pos - n * (gap * m1 / (m1 + m2))).clamp(low, high)
+		if _stone_touch.has(pr):
+			continue
+		_stone_touch[pr] = true
+		pr._stone_touch[self] = true
+		var sep: float = vel.dot(n) - pr.vel.dot(n)
+		if sep >= 0.0:
+			continue                      # 已经在分开，别再加一脚
+		# 完全弹性：冲量沿法线，两边各按自己的质量分担
+		var j: float = -2.0 * sep / (1.0 / m1 + 1.0 / m2)
+		vel += n * (j / m1)
+		pr.vel -= n * (j / m2)
+
+
 func step(world, delta: float, previous_positions: Dictionary) -> void:
 	var owner = get_owner_ball()
 	if owner == null or owner.is_gone() or delta <= 0.0:
@@ -119,6 +203,9 @@ func step(world, delta: float, previous_positions: Dictionary) -> void:
 	var small_bounds := Rect2(low, high - low)
 	var wall_keep := clampf(float(owner.wall_speed_ratio), 0.0, 1.0)
 	pos = pos.clamp(low, high)
+	# ⚠⚠ 先解决「已经叠在一起」：碰撞响应只改速度、不改位置，所以原地重叠没人管，
+	#   一旦叠上就再也分不开 —— 用户 2026-12-12 说的「时不时发现小冰壶和其他球黏在一起」。
+	_unjam(world, owner, low, high, delta)
 	_segments.clear()
 	var elapsed := 0.0
 	for _leg in range(24):
@@ -202,6 +289,20 @@ func step(world, delta: float, previous_positions: Dictionary) -> void:
 			continue
 		pos = (pos + travel).clamp(low, high)
 		elapsed += duration
+		# ── 囚笼壁也是墙（2026-12-12 用户：「为什么冰壶球的小球会无视囚笼」）──
+		#   ⚠ 小壶不是 main.balls 里的球、也不是谁的弹药数组 —— 它是 contact_prop，
+		#     上面那圈只问场地四边和球，笼壁压根没人问过它。这里补一段：
+		#     拿球主的 bounce_off_props() 走跟精灵箭同一条圆形镜面反射（含跨帧穿越兜底）。
+		#   ⚠ 必须放在段末、跟场地四边反射同一个时机：vel 改了下一段立刻生效。
+		if world != null and not world.contact_props.is_empty():
+			var sb := {"pos": pos, "vel": vel}
+			if owner.bounce_off_props(sb, radius):
+				pos = Vector2(sb["pos"]).clamp(low, high)
+				# ⚠⚠ 撞笼壁必须跟撞场地墙【同一个口径】。场地墙下面是
+				#   `vel *= wall_keep`（参数页那个「撞墙保留速度比例」），
+				#   这里少乘一次 = 用户 2026-12-12 说的「碰到囚笼不减速、
+				#   跟真正的墙壁不一样」。以后加任何撞墙效果，两边一起加。
+				vel = Vector2(sb["vel"]) * wall_keep
 		var hit_x := tx <= duration + EPS
 		var hit_y := ty <= duration + EPS
 		if hit_x:
@@ -212,6 +313,7 @@ func step(world, delta: float, previous_positions: Dictionary) -> void:
 			vel *= wall_keep
 	_refresh_contacts(world, owner, previous_positions, minf(elapsed / delta, 1.0))
 	_segments.clear()
+	_stones_collide(world, low, high)
 
 func draw(ci) -> void:
 	draw_body(ci, pos, radius, Color("#e7b35e"))
