@@ -37,6 +37,7 @@ var _owner_ref: WeakRef
 var cages: Array = []
 
 var _last_hit: Dictionary = {}    # 球 -> 上次撞击的时刻
+var _stone_last: Dictionary = {}  # 小冰壶 -> 上一帧位置（判高速穿壁用）
 var _t := 0.0
 var _clean_t := 0.0
 
@@ -183,6 +184,26 @@ func step(world, delta: float, _previous_positions: Dictionary) -> void:
 		for cg in cages:
 			_resolve(world, b, cg, br)
 
+	# ── 小冰壶也要被关住（2026-12-14 用户：小冰壶穿笼子）──
+	# ⚠ 小冰壶不是 world.balls 里的东西，它是冰壶球 make_contact_prop() 造出来、
+	#   挂在 world.contact_props 里的独立实体（curling_stone.gd）。
+	#   上面那个循环只走 balls，所以笼壁对它形同虚设。
+	#   这里走 duck typing，认 is_curling_stone() —— 只有小冰壶有这个方法。
+	for pr in world.contact_props:
+		if pr == null or not is_instance_valid(pr):
+			continue
+		if not pr.has_method("is_curling_stone") or not pr.is_curling_stone():
+			continue
+		var sr: float = float(pr.radius)
+		if sr <= 0.0:
+			continue
+		# 上一帧位置：高速壶一帧能跨 50+ 像素，直接跳过整圈笼壁，
+		# 光看当前位置会「里外都不在」→ 谁都不管它。
+		var last_pos: Vector2 = _stone_last.get(pr, pr.pos)
+		_stone_last[pr] = pr.pos
+		for cg in cages:
+			_resolve_stone(world, pr, cg, sr, last_pos)
+
 	# 字典里的 key 是球本身（引用计数会拖住已死的球），隔两秒扫一遍
 	_clean_t += delta
 	if _clean_t >= 2.0:
@@ -190,6 +211,13 @@ func step(world, delta: float, _previous_positions: Dictionary) -> void:
 		for k in _last_hit.keys():
 			if not is_instance_valid(k) or not k.alive:
 				_last_hit.erase(k)
+		# ⚠ 小冰壶是 RefCounted：字典键会强引用它，光靠 is_instance_valid 永远为真。
+		#   只能按「还在不在 contact_props 里」重建，否则每局都漏一只壶。
+		var live := {}
+		for p2 in world.contact_props:
+			if p2 != null and is_instance_valid(p2) and _stone_last.has(p2):
+				live[p2] = _stone_last[p2]
+		_stone_last = live
 
 
 # ── 弹体撞笼壁（2026-12-11 用户：精灵的箭直接穿过笼子）──
@@ -353,6 +381,69 @@ func _ring_hit_t(from: Vector2, to: Vector2, c: Vector2, r: float) -> float:
 	if t1 >= 0.0 and t1 <= 1.0:
 		return t1
 	return -1.0
+
+
+# 小冰壶版的 _resolve：几何完全一样，但没有 collision_radius()/heal()/damage()，
+# 只能用 radius + pos + vel。撞笼只给笼子一个闪光反馈，不结算伤害（伤害归大壶管）。
+func _resolve_stone(world, st, cg: Dictionary, sr: float, last_pos: Vector2) -> void:
+	var c: Vector2 = cg["c"]
+	var big_r: float = float(cg["r"])
+	var d: Vector2 = st.pos - c
+	var dist: float = d.length()
+	var n: Vector2 = d / dist if dist > EPS else Vector2.RIGHT
+	var inner: float = big_r - sr
+	var outer: float = big_r + sr
+	var landed: bool = float(cg["age"]) >= float(cg["slam"])
+
+	# ⚠ 逃逸判定必须先做：上一帧还在笼里、这一帧已经跑到笼心距离之外，
+	#   说明它是一帧跨过整圈壁的（壶速可以到几千 px/s），得当撞墙处理。
+	if inner > 1.0 and last_pos.distance_to(c) < big_r and dist >= big_r:
+		cg["prisoners"] = int(cg["prisoners"]) + 1
+		st.pos = c + n * inner
+		_clamp_stone(world, st, sr)
+		var d2: Vector2 = st.pos - c
+		var n2: Vector2 = d2.normalized() if d2.length() > EPS else n
+		var vn2: float = st.vel.dot(n2)
+		if vn2 > 0.0:
+			st.vel -= 2.0 * vn2 * n2
+		cg["flash"] = 1.0
+		return
+
+	if dist < big_r and inner > 1.0:
+		# ── 壶在笼里：出不去（不等砸落动画，落地即关）──
+		cg["prisoners"] = int(cg["prisoners"]) + 1
+		if dist <= inner:
+			return
+		st.pos = c + n * inner
+		var vn: float = st.vel.dot(n)
+		if vn > 0.0:
+			st.vel -= 2.0 * vn * n
+			cg["flash"] = 1.0
+		_clamp_stone(world, st, sr)
+		return
+
+	# ── 壶在笼外：进不来（砸落动画期间不挡）──
+	if not landed:
+		return
+	if dist >= outer:
+		return
+	st.pos = c + n * outer
+	var vno: float = st.vel.dot(n)
+	if vno < 0.0:
+		st.vel -= 2.0 * vno * n
+		cg["flash"] = 1.0
+	_clamp_stone(world, st, sr)
+
+
+func _clamp_stone(world, st, sr: float) -> void:
+	var a: Rect2 = world.ARENA
+	if a.size.x <= 1.0 or a.size.y <= 1.0:
+		return
+	var lo: Vector2 = a.position + Vector2(sr, sr)
+	var hi: Vector2 = a.end - Vector2(sr, sr)
+	if lo.x > hi.x or lo.y > hi.y:
+		return
+	st.pos = st.pos.clamp(lo, hi)
 
 
 func _resolve(world, b, cg: Dictionary, br: float) -> void:
