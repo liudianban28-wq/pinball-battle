@@ -37,7 +37,7 @@ func _init() -> void:
 	await process_frame
 	print("[3] 点行后 cur_script=%s   （应为钢卷球）" % str(c.cur_script.new().display_name if c.cur_script else "null"))
 
-	# ── 切到「特种球」筛选，应只剩 3 个
+	# ── 切到「特种球」筛选：应只剩 SPECIAL_BALL_PATHS 里登记且在球库里的那些
 	c.cur_script = null
 	c.filter_group = m.BALL_GROUP_SPECIAL
 	c._refresh()
@@ -46,7 +46,12 @@ func _init() -> void:
 	for s in m.BALL_TYPES:
 		if c._pass(s):
 			n_special += 1
-	print("[4] 特种球筛选后剩 %d 个（应为 3）" % n_special)
+	var want_special := 0
+	for p in m.SPECIAL_BALL_PATHS:
+		var sc = load(p)
+		if sc != null and m.BALL_TYPES.has(sc):
+			want_special += 1
+	print("[4] 特种球筛选后剩 %d 个（应为 %d）%s" % [n_special, want_special, "OK" if n_special == want_special else " FAIL"])
 
 	# ── 回全部，再清空详情
 	c.filter_group = ""

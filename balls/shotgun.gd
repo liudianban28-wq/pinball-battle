@@ -165,6 +165,19 @@ func update(dt: float) -> void:
 	if skill_blocked():
 		return
 
+	if captured_by != null:
+		# 被卷：正在连喷的这一轮照常喷完；喷完不再起新的一轮
+		var rm_c: float = rate_mult()
+		if burst_left > 0:
+			shot_t -= dt * rm_c
+			if shot_t <= 0.0:
+				_fire_once()
+				burst_left -= 1
+				shot_t = burst_delay
+				if burst_left <= 0:
+					cool_t = fire_interval
+		return
+
 	# 被冰霜叠层之后：蓄力和连喷都变稀（倒计时走得慢 = 隔更久）
 	var rm: float = rate_mult()
 

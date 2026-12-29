@@ -237,6 +237,12 @@ var suppress_body_contact := false
 var rear_contact_angle := 25.0
 var rear_contact_reset_gap := 24.0
 
+# ── 被雪球卷在体内（2026-12-17）──
+#   由雪球在吞下那一刻写上；main 每帧把位置贴到雪球身上并跳过所有碰撞对，
+#   雪球放开时清空。正常状态下永远是 null。
+var captured_by = null
+var capture_off := Vector2.ZERO   # 相对雪球圆心的偏移（雪球每帧算好，main 负责贴上去）
+
 # 由 main 注入，用来回调伤害、取球列表
 var world = null
 
@@ -422,6 +428,8 @@ func clear_debuffs() -> void:
 	clear_brittle()
 	flash = 0.0
 	hit_cd = 0.0
+	captured_by = null
+	capture_off = Vector2.ZERO
 
 
 # 禁锢 dur 秒。dir 只是兜底方向（球本来停着没速度时用），
@@ -523,6 +531,9 @@ func on_wall_hit(axis: Vector2) -> void:
 #   子类自己的技能（音速冲刺、焰苇爆炸……）照旧能通过 on_contact 打到戟上。
 func on_contact(other) -> void:
 	if other != null and other.get("is_pin_proxy") == true:
+		return
+	# 被雪球卷在体内：不能攻击，也没有碰撞伤害（main 也已跳过碰撞对，这是双保险）
+	if captured_by != null:
 		return
 	if not suppress_body_contact and contact_damage > 0.0 and world:
 		world.damage(other, contact_damage * contact_scale, self)
@@ -925,6 +936,15 @@ func damage_mult() -> float:
 	return 1.0
 
 
+# 免伤穿透（钢铁侠球被动）：对免伤 / 无敌 / 整份档掉的目标，按比例穿掉一部分防御。
+#   0.0 = 不穿（默认，别的球一个像素都不影响）；0.2 = 穿 20%：
+#     对方 50% 免伤（damage_mult 0.5）→ 有效免伤 (1-0.5)×(1-0.2)=40%（只吃 0.6 倍伤害）；
+#     无敌 / 整份挡掉（按 100% 免伤算）→ 只吃 20% 伤害。
+#   main.damage() 里读的是【进攻方 source】的这个值
+func damage_pierce() -> float:
+	return 0.0
+
+
 # 打出去实际放大的倍数。1.0 = 原样；1.25 = 伤害 +25%
 # 伤害在 main.damage() 里统一乘上去，所以本体碰撞、技能、持续伤害一个都跑不掉。
 # 加成算在「减伤之前」，所以对方的等效抗伤也会跟着涨——本来就是打得更重了
@@ -1012,6 +1032,12 @@ func stays_still() -> bool:
 	return stun_t > 0.0
 
 
+# 缩略图模式（球库 / 名单 / 图鉴）：true 表示此刻正按「半径贴边」缩放画一颗球，
+# 不是战场。剑、巨石、光矢这类会伸到格子外面的东西别画 —— 画了也只会被裁成半截。
+# ⚠ 由 main._draw_ball_icon 进出时成对设置，别在别处手动改
+var icon_mode := false
+
+
 # 外形不按圆球画的球（贴了自己那张脸的），覆盖成 true：
 # main 就不画实心圆、描边和受击闪白了，球体长什么样全由 draw_extra 负责。
 # 碰撞、冰壳、霜边、队伍光环照旧按 radius 那个圆算，一秒都不变
@@ -1025,6 +1051,15 @@ func has_custom_body() -> bool:
 # ⚠ 默认 1.0：没覆盖的球一个像素都不动。
 func icon_margin() -> float:
 	return 1.0
+
+
+# 普通圆球的图标里要不要再叠自己的装饰层（draw_extra / draw_overlay）。
+# 默认 false：大多数球的 draw_extra 是「战场上的东西」（弹体、轨迹），图标里不该出现。
+# 例：钢铁侠球的球面部件（泊位、胸灯、手炮）全在 draw_extra / draw_overlay 里，
+# 不开这个开关的话球库里只能看到一个纯色圆（2026-12-28 用户报的「还在用色块」）。
+# ⚠ 开着的时候图标绘制期间 icon_mode 一定是 true，draw_overlay 里要按图标态走。
+func icon_shows_decor() -> bool:
+	return false
 
 
 # 这个球还算不算「场上站着的一颗球」：

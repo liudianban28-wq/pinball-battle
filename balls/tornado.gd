@@ -184,6 +184,12 @@ func update(dt: float) -> void:
 	# victims 不拦的话，被压制期间还在按 ang 改写全场的位置）
 	if skill_blocked():
 		return
+	if captured_by != null:
+		# 被卷：已经转起来的漩涡照常吸人；蓄势待吹的不再起风
+		_update_shoves(dt)
+		if world != null and phase == Phase.VORTEX:
+			_update_vortex(dt)
+		return
 
 	_update_shoves(dt)
 

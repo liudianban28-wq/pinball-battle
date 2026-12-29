@@ -412,6 +412,20 @@ func update(dt: float) -> void:
 		elif mode == Mode.BACK:
 			_tick_back(dt)          # 已经在回来的路上，让它走完
 		return
+	if captured_by != null:
+		# 被卷：已经扔出去/钉住/回收中/旋着的戟照常走完（不强行召回）；待机不再起新的旋/掷
+		var dm_c: float = rate_mult()
+		mode_t += dt * dm_c
+		match mode:
+			Mode.SPIN:
+				_tick_spin(dt * dm_c)
+			Mode.THROW:
+				_tick_throw(dt)
+			Mode.STUCK:
+				_tick_stuck(dt)
+			Mode.BACK:
+				_tick_back(dt)
+		return
 
 	var dm: float = rate_mult()
 	mode_t += dt * dm

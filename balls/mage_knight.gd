@@ -112,6 +112,12 @@ const MOVE_TEX := [
 	preload("res://特效/sheets/melee/092_dagger-flurry.png"),
 ]
 
+# 四招各自的挥拳声（跟 MOVES 顺序一一对应）+ 播放增益 dB
+# ⚠ 长度按默认速度裁在特效寿命内（swing_a/b 0.244s、c 0.286s、d 0.389s），
+#   用户调 punch_speed 时靠 _strike_speed_k() 同步改 pitch，音效跟着特效一起变快变慢
+const SWING_KEYS := ["mage_swing_a", "mage_swing_b", "mage_swing_c", "mage_swing_d"]
+const SWING_DB := [4.0, 1.0, 5.0, 2.0]
+
 # ── 屏障「活着」的那点流动感
 const FLOW_COL := Color("#cfe4ff")
 const FLOW_BANDS := 40                  # 段数少了会变成一圈虚线
@@ -148,6 +154,7 @@ var punch_gap := 0.13          # 连续刺拳 · 拳与拳之间隔几秒
 var punch_combo_gap := 0.8     # 连续刺拳 · 两套之间歇几秒
 var punch_range := 260.0       # 连续刺拳 · 多近的敌人算「进入攻击范围」
 var punch_scale := 1.5         # ★ 刺拳大小（贴图 + 判定范围同一个数）
+var sfx_speed := 0.85          # 音效播放速度倍率（2026-12-15 用户要的「倍速条」，<1 更慢更沉）
 var punch_speed := 2.6         # 前三招的播放速度倍率
 var flurry_speed := 2.4        # 连刺那一招的速度倍率
 
@@ -249,6 +256,15 @@ func update(dt: float) -> void:
 	#     _abort_combo() 的注释里也是这个口径，半路抹掉会「打到一半凭空消失」
 	if skill_blocked():
 		return
+	if captured_by != null:
+		# 被卷：上面 already 照常更新在途的拳劲/火花/屏障计时；这里保留屏障转向，不再起新招
+		if barrier_t > 0.0 and barrier_track > 0.0:
+			var aim_c = _guard_dir()
+			if aim_c != null:
+				var diff_c: float = wrapf(float(aim_c) - barrier_ang, -PI, PI)
+				var step_c: float = deg_to_rad(barrier_track) * dt * rt
+				barrier_ang = wrapf(barrier_ang + clampf(diff_c, -step_c, step_c), -PI, PI)
+		return
 
 	# ═══════ 模组互斥：同一时间只跑一个 ═══════
 	if barrier_t > 0.0:
@@ -337,6 +353,10 @@ func _throw_strike() -> void:
 	strikes.append({"mi": mi, "t": 0.0, "ang": aim_ang, "hit": false})
 	note_skill_cast()       # 一拳 = 一次机会（命中率分母）
 	log_skill_dir(aim_ang, "刺拳")
+	# 出拳就响挥拳声（每招不一样）；音高跟着播放速度倍率走，音效寿命跟特效长度同步
+	if world != null:
+		var kv: float = _strike_speed_k(MOVES[mi])
+		world.play_sfx(SWING_KEYS[mi], pos, SWING_DB[mi], kv * sfx_speed * fx_randf_range(0.94, 1.08))
 	punching -= 1
 	strike_t = maxf(punch_gap, 0.01)
 	if punching <= 0:
@@ -349,6 +369,12 @@ func _throw_strike() -> void:
 
 func strike_speed(m: Dictionary) -> float:
 	return punch_speed if bool(m["fast"]) else flurry_speed
+
+
+# 当前速度 / 默认速度（默认 2.6 / 2.4）：给音效 pitch 用，让声音跟特效一起变快变慢
+func _strike_speed_k(m: Dictionary) -> float:
+	var base: float = 2.6 if bool(m["fast"]) else 2.4
+	return clampf(strike_speed(m) / base, 0.5, 2.2)
 
 
 func strike_life(m: Dictionary) -> float:
@@ -402,14 +428,17 @@ func _strike_damage(s: Dictionary, m: Dictionary) -> void:
 			continue
 		if world.damage(b, punch_damage, self):
 			landed = true
-			_spawn_impact(b.pos, ang)
+			_spawn_impact(b.pos, ang, _strike_speed_k(m))
 	# 一拳扫到几个都只算一次命中（跟圣剑/龙卷/音符一个口径）
 	if landed:
 		note_skill_hit()
 
 
 # 打击特效：parry 和 hit-spark 随机混着放，命中点就是被打的那个人身上
-func _spawn_impact(at: Vector2, ang: float) -> void:
+func _spawn_impact(at: Vector2, ang: float, spd: float = 1.0) -> void:
+	# 刺拳命中那一下：贴在被击中的位置上响，音高略带随机免得六连拳听成机关枪
+	if world != null:
+		world.play_sfx("mage_punch", at, -2.0, spd * sfx_speed * fx_randf_range(0.92, 1.10))
 	hits.append({
 		"p": at,
 		"t": 0.0,
@@ -529,6 +558,8 @@ func _do_barrier_swing(ang: float) -> void:
 	swings += 1
 	note_skill_cast()
 	log_skill_dir(ang, "屏障斩")
+	if world != null:
+		world.play_sfx("mage_slash", pos, 2.0, sfx_speed)
 	_hit_fan(ang)
 
 
@@ -640,6 +671,9 @@ func _flash_spark(at: Vector2) -> void:
 	if spark_gate > 0.0:
 		return
 	spark_gate = SPARK_GATE
+	# 格挡火花：挂在闸门后面 —— 一串子弹连打只响一次，不叠成噪音
+	if world != null:
+		world.play_sfx("mage_parry", at, -3.0, sfx_speed * fx_randf_range(0.95, 1.08))
 	sparks.append({"p": at, "t": 0.0, "ang": barrier_ang})
 
 
@@ -960,6 +994,7 @@ func param_defs() -> Array:
 		{"key": "barrier_dr", "label": "屏障斩 · 生效期间免伤（0.5=50%）", "type": "num", "min": 0.0, "max": 0.9, "step": 0.01},
 		{"key": "spark_size", "label": "格挡火花大小", "type": "num", "min": 0.2, "max": 6.0, "step": 0.1},
 		{"key": "flow_strength", "label": "屏障 · 流动感强度（0 关掉）", "type": "num", "min": 0.0, "max": 3.0, "step": 0.1},
+		{"key": "sfx_speed", "label": "音效 · 播放速度倍率（<1 更慢更沉）", "type": "num", "min": 0.5, "max": 2.0, "step": 0.05},
 	])
 	return d
 

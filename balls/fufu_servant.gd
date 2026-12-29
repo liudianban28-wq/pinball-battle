@@ -155,6 +155,9 @@ func setup_from(m) -> void:
 	guard_on = bool(m.guard_on)
 	guard_push = clampf(float(m.guard_push), 0.0, 1.0)
 
+	if captured_by != null:
+		return   # 被卷：已经射出去的弹/光球/水花上面已照常走完；不再起新的
+
 	match kind:
 		KIND_SHOT:
 			display_name = NAME_OF[0]

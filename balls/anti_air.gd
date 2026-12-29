@@ -141,7 +141,7 @@ func update(dt: float) -> void:
 	#   ⚠⚠ 2026-12-10 用户口径（第二次纠正，别搞反）：
 	#     · 蓄力没完成时吃沉默 → 蓄力暂停，已攒的进度一点不丢
 	#     · 蓄力已经完成（警报 / 轰炸开出去了）→ 沉默【不影响】，照常打完
-	if skill_blocked() and phase == PH_IDLE:
+	if (skill_blocked() or captured_by != null) and phase == PH_IDLE:
 		return
 
 	match phase:

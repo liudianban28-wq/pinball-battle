@@ -159,6 +159,12 @@ func update(dt: float) -> void:
 	# 被压制：不哈气、不扑（扑到一半的已经被 interrupt_skill 收掉了）
 	if skill_blocked():
 		return
+	if captured_by != null:
+		# 被卷：在途推搡/已经冲起来的冲撞照常；不再哈气、不起新的冲撞
+		_update_shoves(dt)
+		if phase == Phase.RUSH:
+			_update_rush(dt)
+		return
 
 	_update_shoves(dt)
 

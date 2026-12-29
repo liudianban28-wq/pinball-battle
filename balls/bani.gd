@@ -278,6 +278,17 @@ func update(dt: float) -> void:
 	# 被压制：阵法节拍、砸地、脉冲火一条线全停，解封后从头走
 	if skill_blocked():
 		return
+	if captured_by != null:
+		# 被卷：已飞出的脉冲弹/正在砸地的动作/阵内回血照常；不再起新的砸地与脉冲火
+		_apply_buff(dt)
+		_slam_step(dt)
+		_update_bolts(dt)
+		heal_t += dt * rate_mult()
+		var hi_c: float = maxf(heal_interval, 0.1)
+		if heal_t >= hi_c:
+			heal_t = maxf(0.0, heal_t - hi_c)
+			_heal_tick()
+		return
 
 	var t: float = float(world.game_time)
 

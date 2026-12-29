@@ -17,3 +17,7 @@
 - **想要更多**：同一个仓库还能直接取 `smoke_*` / `spark_*` / `star_*` / `circle_*` 等 80 张，
   路径 `addons/kenney_particle_pack/<名字>.png`。国内直连 `raw.githubusercontent.com` 不通，
   走 `https://ghproxy.net/https://raw.githubusercontent.com/...`。
+
+## 雪球用的 circle_05
+
+- `circle_05.png`（512×512 柔边白圆）已复制到 `textures/snow_puff.png`，给 `balls/snowball.gd` 的滚动雪尘用（2026-12-20）。

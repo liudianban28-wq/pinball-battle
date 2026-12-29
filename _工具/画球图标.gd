@@ -8,6 +8,8 @@ extends SceneTree
 const ANTI := preload("res://balls/anti_air.gd")
 const CAGE := preload("res://balls/cage.gd")
 const STONE := preload("res://balls/stone.gd")
+const SWORD := preload("res://balls/sword.gd")
+const SONIC := preload("res://balls/sonic.gd")
 
 var main = null
 
@@ -37,14 +39,20 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame
-	root.size = Vector2i(1080, 720)
+	root.size = Vector2i(1420, 420)
+	main.visible = false
+	for c in main.get_children():
+		if c is CanvasLayer:
+			c.visible = false
 	for _i in 6:
 		await process_frame
 
 	var list: Array = [
 		[ANTI.new(), "防空球"],
 		[CAGE.new(), "囚笼球"],
-		[STONE.new(), "石头球（普通球对照）"],
+		[STONE.new(), "石头球"],
+		[SWORD.new(), "圣剑球"],
+		[SONIC.new(), "音速球"],
 	]
 	var x := 40.0
 	for item in list:

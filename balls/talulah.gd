@@ -318,7 +318,8 @@ func update(dt: float) -> void:
 
 	# ── 近身斩：跟大招状态机【互不干扰】。放在蓄力 / 冷却的提前 return 之前，
 	#    否则开局蓄力 10 秒里敌人贴脸了她也一刀不出
-	_update_melee(dt)
+	if captured_by == null:
+		_update_melee(dt)
 
 	# ── 开局蓄力：prep_len 秒之内不放第一个大
 	if _prep_t > 0.0:
@@ -347,7 +348,7 @@ func update(dt: float) -> void:
 		if _rest_t > 0.0:
 			_rest_t = maxf(0.0, _rest_t - dt)
 			return
-		if skill_blocked() or _target == null:
+		if skill_blocked() or captured_by != null or _target == null:
 			return
 		_start_burst()
 

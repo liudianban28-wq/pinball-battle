@@ -166,8 +166,8 @@ func update(dt: float) -> void:
 	if d <= 0.0:
 		return
 	# 封技只压「还没砸出去的那一轮」，已经落地的笼子照常计时、照常困人
-	if skill_blocked():
-		return
+	if skill_blocked() or captured_by != null:
+		return   # 被卷：已落地的笼子照常；不再起新一轮砸笼
 	cool_t += d
 	if cool_t >= maxf(spawn_interval, 0.05):
 		cool_t = 0.0

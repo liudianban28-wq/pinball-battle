@@ -126,8 +126,8 @@ func update(dt: float) -> void:
 		return
 
 	# 被压制：冰霜节拍停住，解封后从头攒（圈已经被 interrupt_skill 收了）
-	if skill_blocked():
-		return
+	if skill_blocked() or captured_by != null:
+		return   # 被卷：已经荡出去的霜环（novas）照常走；不再起新一圈
 
 	# 自己要是被别的初雪冻上，放冰霜的节奏也会跟着变慢
 	frost_t += dt * rate_mult()

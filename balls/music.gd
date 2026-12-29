@@ -80,6 +80,56 @@ var _beat_t := 0.0               # 距离下一个音还有多久
 # ═══════════════════════════════════════════════════════════════
 const MUSIC_DIR := "user://音乐"
 const TRACK_DB := -9.0
+# 音乐盒总音量：0 = 静音，100 = 各轨按自己的基准响（原样），200 = +6dB
+#   ⚠ 曲目 / 内置小星星 / 碰撞闷响 / 波前叮 全部跟着这一个走
+var music_volume := 100.0
+var _vol_last := 999.0            # 上次套用的 dB 偏移（哨兵：没套过）
+
+
+# 0~200 → dB 偏移。0 直接压到听不见，别给 -inf（某些驱动会抽风）
+func _vol_off() -> float:
+	if music_volume <= 0.01:
+		return -80.0
+	return linear_to_db(clampf(music_volume / 100.0, 0.001, 2.0))
+
+
+# 音量改了就把四类播放器全刷一遍（都是便宜操作，且只在真变的时候走）
+func _apply_volume() -> void:
+	var off := _vol_off()
+	if is_equal_approx(off, _vol_last):
+		return
+	_vol_last = off
+	for p in _note_players:
+		if is_instance_valid(p):
+			p.volume_db = float(p.get_meta("base_db", 0.0)) + off
+	for p in _thud_players:
+		if is_instance_valid(p):
+			p.volume_db = float(p.get_meta("base_db", 0.0)) + off
+	if _track_player != null and is_instance_valid(_track_player):
+		_track_player.volume_db = float(_track_player.get_meta("base_db", TRACK_DB)) + off
+
+
+# 曲库：user://音乐/ 里所有 ogg / mp3 / wav，按名字排好
+#   ⚠ 只扫这个目录，不碰 res://（曲子不进仓库、不进发行包）
+func _scan_tracks() -> Array:
+	# 目录不在就建出来：玩家第一次点开音乐盒，总得有地方丢歌
+	if DirAccess.open(MUSIC_DIR) == null:
+		DirAccess.make_dir_recursive_absolute(MUSIC_DIR)
+	var names: Array = []
+	var dir := DirAccess.open(MUSIC_DIR)
+	if dir == null:
+		return names
+	dir.list_dir_begin()
+	var fn := dir.get_next()
+	while fn != "":
+		if not dir.current_is_dir():
+			var low := fn.to_lower()
+			if low.ends_with(".ogg") or low.ends_with(".mp3") or low.ends_with(".wav"):
+				names.append(fn)
+		fn = dir.get_next()
+	dir.list_dir_end()
+	names.sort()
+	return names
 # 两波之间空多久才算「真断了」。
 #   ⚠ 2026-12-11 用户：「下一个波消失和下一个波出现中间有间隔，音乐在中间中断；
 #     但如果消失前已经有新波出现，音乐就不停，反复循环」——
@@ -104,7 +154,13 @@ var _thud_cd := 0.0              # 贴着磨的时候别变成机枪
 func _mk_player(stream: AudioStreamWAV, db: float) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.stream = stream
-	p.volume_db = db
+	# 基准电平记在 meta 上，总音量一动就按 base + 偏移 重算
+	p.set_meta("base_db", db)
+	p.volume_db = db + _vol_off()
+	# ⚠⚠⚠ 只能挂 world（main）—— 球是 RefCounted，不是 Node，根本没有 add_child。
+	#   代价：球没了播放器还活着，会一直响（用户 2026-12-14 报的问题）。
+	#   收尾统一走 main.stop_all_audio()：它扫 main 底下所有 AudioStreamPlayer，
+	#   回准备页 / 结算页各调一次。别指望球自己会停。
 	world.add_child(p)
 	return p
 
@@ -269,8 +325,11 @@ func _track_get_player():
 	if world == null:
 		return null
 	var pl := AudioStreamPlayer.new()
-	pl.volume_db = TRACK_DB
+	pl.set_meta("base_db", TRACK_DB)
+	pl.volume_db = TRACK_DB + _vol_off()
 	pl.finished.connect(_on_track_finished)
+	# ⚠⚠ 同上：球不是 Node，只能挂 main。曲目是循环放的，球没了不会自己停，
+	#     收尾靠 main.stop_all_audio()
 	world.add_child(pl)
 	_track_player = pl
 	return pl
@@ -286,6 +345,9 @@ func _ensure_track() -> AudioStream:
 		return _track_stream
 	_track_name = want
 	_track_stream = null
+	# 换了曲子：先把旧的掐掉，不然旧曲会一直循环
+	if _track_player != null and is_instance_valid(_track_player) and _track_player.playing:
+		_track_player.stop()
 	if want == "":
 		return null
 	var path: String = MUSIC_DIR + "/" + want
@@ -345,6 +407,12 @@ func on_spawn() -> void:
 		_track_player.stop()
 	# 开局先等一轮，别一出生就贴着人放波
 	cool_t = wave_interval
+	# ⚠⚠ 预热：音色合成 + 曲子文件读取都在这儿做掉。
+	#   留到放波那一帧才做的话，第一次「叮」要等合成/磁盘 IO ——
+	#   用户要的是「释放瞬间就响」，这几毫秒的卡顿也算延迟。
+	_ensure_note_stream()
+	_ensure_thud_stream()
+	_ensure_track()
 
 
 # 本体和别的球撞上时，记一圈涟漪（画在球面上，往外荡）
@@ -366,6 +434,22 @@ func on_contact(other) -> void:
 		bumps.remove_at(0)
 
 
+# 曲目表：第一项是内置《小星星》，后面接 user://音乐/ 里扫到的文件。
+#   ⚠ 存档里存的名字如果已经被删了，也要留一行「（文件没了）」占着位，
+#     否则 pick 会显示第 1 项却还往存档里塞旧名字，两边对不上。
+func _track_options() -> Array:
+	var opts: Array = [{"label": "内置《小星星》", "value": ""}]
+	var cur: String = str(music_file).strip_edges()
+	var found := false
+	for n in _scan_tracks():
+		opts.append({"label": str(n), "value": str(n)})
+		if str(n) == cur:
+			found = true
+	if cur != "" and not found:
+		opts.append({"label": cur + "（文件不在了）", "value": cur})
+	return opts
+
+
 func param_defs() -> Array:
 	var d := super.param_defs()
 	d.append_array([
@@ -378,9 +462,12 @@ func param_defs() -> Array:
 		{"key": "wave_band", "label": "波 · 波前厚度", "type": "num", "min": 4.0, "max": 160.0, "step": 1.0},
 		{"key": "stun_time", "label": "禁锢 · 时长（秒）", "type": "num", "min": 0.0, "max": 10.0, "step": 0.1},
 		{"key": "note_count", "label": "视觉 · 波前音符数", "type": "num", "min": 0.0, "max": 40.0, "step": 1.0},
-		{"key": "music_file", "label": "音乐 · 自定义曲目（user://音乐/ 文件名）", "type": "text"},
-		{"key": "music_beat", "label": "音乐 · 一拍时长（秒）", "type": "num", "min": 0.06, "max": 2.0, "step": 0.01},
-		{"key": "rest_beat", "label": "音乐 · 句尾空拍（拍）", "type": "num", "min": 0.0, "max": 4.0, "step": 0.05},
+		# ── 音乐盒 ──
+		#   曲目不再手打文件名：扫 user://音乐/ 列成一张表，左右翻页挑
+		{"key": "music_volume", "label": "音乐盒 · 总音量（0 静音 / 100 原样）", "group": "音乐盒", "type": "num", "min": 0.0, "max": 200.0, "step": 5.0},
+		{"key": "music_file", "label": "音乐盒 · 曲目", "group": "音乐盒", "type": "pick", "options": _track_options()},
+		{"key": "music_beat", "label": "音乐盒 · 一拍时长（秒 / 仅小星星）", "group": "音乐盒", "type": "num", "min": 0.06, "max": 2.0, "step": 0.01},
+		{"key": "rest_beat", "label": "音乐盒 · 句尾空拍（拍 / 仅小星星）", "group": "音乐盒", "type": "num", "min": 0.0, "max": 4.0, "step": 0.05},
 		{"key": "pulse_gap", "label": "视觉 · 节奏脉冲间隔（秒）", "type": "num", "min": 0.1, "max": 4.0, "step": 0.05},
 	])
 	return d
@@ -397,6 +484,7 @@ func cur_interval() -> float:
 
 func update(dt: float) -> void:
 	super.update(dt)
+	_apply_volume()          # 参数页一拖音量，这里下一帧就跟上
 	body_t += dt
 	if not alive:
 		waves.clear()
@@ -440,6 +528,12 @@ func update(dt: float) -> void:
 		_seq_music(dt)          # 波已经清空 → 让它把曲子/节拍器收掉
 		return
 
+	if captured_by != null:
+		# 被卷：已经放出去的音符波照常扩散结算；不再起新的一波
+		_update_waves(dt)
+		_seq_music(dt)
+		return
+
 	# 放音符的节奏会被冰霜拖慢：倒计时走得慢 = 隔更久才放一道
 	cool_t -= dt * rate_mult()
 	if cool_t <= 0.0:
@@ -471,6 +565,34 @@ func _release_wave() -> void:
 		"glow": 1.0,
 		"reach": minf(maxf(wave_reach, 100.0), far * 1.25),
 	})
+	# ⚠⚠⚠ 放波这一下【当场出声】，不许再等 update 末尾那台节拍器。
+	#   2026-12-14 用户：「释放音符瞬间直接播放有声音的地方，不然有延迟太难受」。
+	#   以前全靠 _seq_music 里 `_beat_t -= dt`，放波时 _beat_t 还剩多少就得等多少 ——
+	#   最长一个二分音符（2 拍 ≈ 0.9s），波前都扩散到半个场地了才「叮」。
+	_kick_music()
+
+
+# 释放瞬间的起手音：此刻就响，并把下一拍重新排好（不是另开一条通道）
+func _kick_music() -> void:
+	if world == null or bool(world.get("embed_mode")):
+		return
+	# ── 自定义曲目：立刻开播。已经在放就别重头，否则每放一波都被打断重来
+	if _ensure_track() != null:
+		var pl = _track_get_player()
+		if pl != null:
+			if pl.stream != _track_stream:
+				pl.stream = _track_stream
+			if not pl.playing:
+				pl.play()
+		return
+	# ── 内置《小星星》：弹当前这个音，节拍器从这一拍重新倒计时
+	#   ⚠ 复用 _play_song_note 同一套取音逻辑，别自己算音高
+	_play_song_note()
+	var gi: int = (song_i - 1 + SONG_FREQ.size()) % SONG_FREQ.size()
+	var gap: float = float(SONG_LEN[gi]) * maxf(music_beat, 0.06)
+	if (gi + 1) % SONG_FREQ.size() == 0:
+		gap += maxf(rest_beat, 0.0) * maxf(music_beat, 0.06)
+	_beat_t = gap
 
 
 # 波源到场地四个角里最远的那个

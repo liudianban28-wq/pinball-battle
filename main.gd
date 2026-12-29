@@ -122,6 +122,8 @@ var time_limit := TIME_LIMIT_DEFAULT   # 本局时长上限，0 = 不限时
 
 var balls: Array = []
 var floats: Array = []
+# 碎伤害飘字累计：挨打的球 → 还没攒到 0.1 的伤害（见 _dmg_float_push；2026-12-16）
+var dmg_float_acc: Dictionary = {}
 
 # ── 字体排版的省法（2026-11-13 混战掉帧排查留下的）─────────────────
 # 掉帧的真凶不是球的特效，是【动态字体的字号种类】。
@@ -169,6 +171,47 @@ func float_heal(at: Vector2, amount: float) -> void:
 	if amount <= 0.0:
 		return
 	float_text(at, "+" + _fmt_hp(amount), Color(0.44, 0.96, 0.55), 2)
+
+
+# ── 伤害飘字（2026-12-16 用户要求）：扣血一直是 0.01 精度（见 _q / damage()），
+#   以前飘字对不足 0.1 的伤害被 _fmt_hp 的 0.1 下限兜成「-0.1」，0.02 打一下也显示 -0.1，
+#   看着像减伤白挂了。现在：
+#   · ≥0.1 的伤害照旧：一下一个数
+#   · <0.1 的碎伤害按【挨打的球】攒着，每攒满 0.1 才冒一个「-0.1」，零头留着继续攒
+#     （例：0.02 ×5 = 0.1 → 冒一个 -0.1）
+const DMG_FLOAT_STEP := 0.1
+
+
+func _dmg_float_push(target, amount: float) -> void:
+	if amount <= 0.0:
+		return
+	# ⚠ 随机数先照常抽完（不管这次冒不冒字），保持和以前同一条随机序列 —— 老种子结果不乱
+	var p: Vector2 = target.pos + Vector2(rng.randf_range(-80, 80), -target.radius - 6 + rng.randf_range(-44, 44))
+	var vx: float = rng.randf_range(-92, 92)
+	var rise: float = rng.randf_range(56, 168)
+	var fsz: int = float_size()
+	var show_amt: float = amount
+	if amount < DMG_FLOAT_STEP - 0.0005:
+		var acc: float = _q(float(dmg_float_acc.get(target, 0.0)) + amount)
+		if acc < DMG_FLOAT_STEP - 0.0005:
+			dmg_float_acc[target] = acc
+			return
+		dmg_float_acc[target] = _q(acc - DMG_FLOAT_STEP)
+		show_amt = DMG_FLOAT_STEP
+	floats.append({
+		"pos": p,
+		"text": "-" + _fmt_hp(show_amt),
+		"life": 0.9,
+		"max": 0.9,
+		# 每个飘字自己飘自己的：水平漂移、上浮快慢、字号都随机一点，
+		# 一次吃好几颗子弹的时候就是散开的一把红字，而不是压在同一个点上
+		"vx": vx,
+		"rise": rise,
+		# ⚠ 字号只能取 FLOAT_SIZES 那几档（差 4px 肉眼看不出来），
+		#   原来 int(randf_range(30, 50)) 会出 21 种字号，动态字体图集会被
+		#   反复撑大重传 —— 每一档都是实打实的掉帧（见 FLOAT_SIZES 的注释）
+		"size": fsz,
+	})
 
 # 球名宽度的缓存：名字不变、字号固定 26 → 一辈子量一次就够。
 #   原来每帧每颗球都要 font.get_string_size 一遍，28 颗球就是 28 次文本排版
@@ -233,8 +276,52 @@ var no_hit := 0.0
 # ═══ 对局种子与回放录制（2026-11-04）═══
 var battle_seed: int = 0         # 本局种子码（结果页显示、写进每场记录）
 var next_seed: int = -1          # 名单页输入的下一局种子（-1 = 随机摇）
-var match_history: Array = []    # 每场一条 {seed,dur,winner,time}，写进 roster.json 的 matches
+# 对局码里带的名单：[{name, team}]。空 = 老行为，用当前上场名单
+var next_seed_names: Array = []
+# 种子局临时换掉的上场名单：开打前那份存这儿，回准备页换回来。
+#   ⚠ 同时 _save_roster() 也认它 —— 临时名单一个字节都不许写进存档
+var _lineup_stash: Array = []
+var _rec_last_file := ""         # 刚写出去的回放文件名（每场记录里指回去）
+var match_history: Array = []    # 每场一条 {seed,code,dur,winner,time,players,replay}
 var seed_input: LineEdit = null  # 名单页上的种子输入框（引用，开战时读取）
+
+# ═══ 做局搜索（2026-12-15）═══
+#   在游戏里找一个满足「指定名单 + 指定赢家 + 赢家剩余血量」的种子。
+#   做法：拿本场景自己反复 start_battle() + 手动推帧，找出就停；期间 embed_mode=true
+#   关掉音效/退出钮/结算面板，rec_on=false 不落回放和记录
+var hunt_running := false
+var hunt_paused := false         # 点了暂停：结果保留，再点按钮接着搜
+var hunt_btn_lock := 0           # 暂停后短暂锁按钮：防手滑/连点又开新搜索把结果清掉
+var hunt_last_copied := ""       # 最近一次复制的内容（测试读它，不依赖剪贴板）
+var hunt_balls: Array = []       # 选中的参赛球名
+var hunt_winner := ""            # 指定的赢家名
+var hunt_units: Array = []       # 参战球实例（整场搜索复用）
+var hunt_target_hp := 20.0
+var hunt_tol := 5.0
+var hunt_diff_on := false       # 「双方最大血量差」勾选（勾上才多这一条搜索条件，2026-12-16）
+# ⚠ 2026-12-16 修正口径：是【整局过程中】双方血量的最大差（过程量），不是开局 max_hp 的差
+var hunt_diff := 0.0            # 阈值：正=胜者曾领先到这么多血；负=败者曾领先到这么多血
+var hunt_diff_bad := false      # 「双方最大血量差」输入框里不是数字
+var hunt_lead0 := 0.0           # 本局过程 max(hunt_units[0].hp − hunt_units[1].hp)
+var hunt_lead1 := 0.0           # 本局过程 max(hunt_units[1].hp − hunt_units[0].hp)
+const HUNT_HARD_CAP_SEC := 120.0   # 内部兜底：打满 120 秒还没死人 = 这局打不出结果，跳过（不是用户选项）
+const HUNT_MAX_RESULTS := 12       # 找到 12 局就自动收手，免得无限跑下去
+var hunt_seed := 0               # 当前在试的种子
+var hunt_frames := 0
+var hunt_tries := 0
+var hunt_results: Array = []     # [{seed, code, hp, time}]
+var hunt_status: Label = null
+var hunt_result_box: VBoxContainer = null
+var hunt_win_box: GridContainer = null
+var hunt_ball_box: GridContainer = null
+var hunt_target_edit: LineEdit = null
+var hunt_tol_edit: LineEdit = null
+var hunt_diff_edit: LineEdit = null
+var hunt_diff_btn: Button = null
+var hunt_start_btn: Button = null
+var hunt_prev_embed := false
+var hunt_prev_time_limit := 0.0
+var hunt_ui_ms := 0
 
 # 回放录制：15fps 快照 + 事件（弹射角度 / 技能方向），存 user://replays/
 var rec_on := false
@@ -304,6 +391,8 @@ const BALL_TYPES := [
 	preload("res://balls/magician.gd"),
 	preload("res://balls/anti_air.gd"),
 	preload("res://balls/cage.gd"),
+	preload("res://balls/snowball.gd"),
+	preload("res://balls/ironman.gd"),
 ]
 
 # 2026-11-26 用户：「把芙芙球移除球库吧，但是在代码里留着」
@@ -320,6 +409,7 @@ const HIDDEN_BALL_TYPES := [
 #   2026-11-12 用户：塔露拉也归到「特种球」
 #   2026-11-14 用户：芙芙也弄进「特种球」
 #   2026-11-26 用户：芙芙从球库拿掉了（见 HIDDEN_BALL_TYPES），海皇放进「特种球」
+#   2026-12-28 用户：钢铁侠球归到「特种球」
 #   ⚠ 新加的球不登记路径就自动落进「精英球」，加新类别只要改 _ball_group_of()
 const BALL_GROUP_ELITE := "精英球"
 const BALL_GROUP_SPECIAL := "特种球"
@@ -327,6 +417,7 @@ const SPECIAL_BALL_PATHS := [
 	"res://balls/queen_of_light.gd",
 	"res://balls/talulah.gd",
 	"res://balls/trident.gd",
+	"res://balls/ironman.gd",
 ]
 
 
@@ -379,9 +470,11 @@ func _apply_embed_query(q: Dictionary) -> void:
 		return
 
 	# 种子：0 或空 → 什么都不设，保持现在的随机行为
+	#   ⚠ 走 _parse_seed_code：URL 里可以塞对局码（812345@音速球,石头球），
+	#     这样别人机器上名单是什么都不影响复现
 	var sv := str(q.get("seed", "")).strip_edges()
-	if sv.is_valid_int() and int(sv) > 0:
-		next_seed = int(sv)
+	if sv != "":
+		_parse_seed_code(sv)
 
 	# 时长（秒）：给了才改；0 = 不限时
 	var tv := str(q.get("time", "")).strip_edges()
@@ -634,11 +727,15 @@ func _recalc_layout() -> void:
 		# 场地外面还有一圈「墙 + 外投影」的装饰，宽屏按高度顶满时会被屏幕切边，
 		# 所以先把装饰算进来再定边长（比例固定，任何场地尺寸都一样）
 		var frame: float = 1.0 + (WALL_RATIO + WALL_SHADOW_RATIO) * 2.0
-		var side: float = maxf(240.0, minf(left_w, avail_h) / frame)
+		# 场地正下方还要留出双方血条的位置（2026-12-15），一起参与等比定边长
+		var bar_extra: float = (SIDE_BAR_GAP + SIDE_BAR_H) / 820.0
+		var side: float = maxf(240.0, minf(left_w / frame, avail_h / (frame + bar_extra)))
+		var block_h: float = side * (frame + bar_extra)
+		var wt_px: float = side * (WALL_RATIO + WALL_SHADOW_RATIO)
 
 		world_zoom = side / ARENA.size.x
 		var ax: float = m + maxf(0.0, (left_w - side) * 0.5)
-		var ay: float = m + TOP_BAR + maxf(0.0, (avail_h - side) * 0.5)
+		var ay: float = m + TOP_BAR + maxf(0.0, (avail_h - block_h) * 0.5) + wt_px
 		arena_screen = Rect2(ax, ay, side, side)
 		# 把设计坐标里的场地左上角挪到 (ax, ay)
 		world_off = Vector2(ax, ay) - ARENA.position * world_zoom
@@ -744,6 +841,78 @@ const SFX_KEYS := {
 	"sword_clash_a": "sword_clash_a.wav",
 	"sword_clash_b": "sword_clash_b.wav",
 	"sword_clash_c": "sword_clash_c.wav",
+	# ── 石头球的两个音（2026-12-15 用户给的录屏，同一段素材处理成两版）
+	#   用户分得很清：本体甩出一圈巨石那下要「厚重有力量感」，
+	#   小石块砸到球/墙/屏障炸开那下要「清脆清晰」—— 一大一小两个音
+	#
+	#   · stone_burst     —— 本体重击（1.05s，mean ≈ -8.8 / peak -2.9dBFS）
+	#        整段降速到 0.60 倍（比首版 0.74 更沉更长）→ 35Hz 高通留底、
+	#        80Hz +6、180Hz +6、420Hz +4、1.2k +1、3k -5、6.5k 以上 -4（狠收脆），
+	#        再叠 Python 三层：tanh 过驱动 DRIVE 2.3、95→38Hz 下滑冲击（0.8s）、
+	#        一阶低通棕噪底（exp(-2.6t) 收尾）→ tanh 限幅 0.88 → 归一到峰值 0.72
+	#   · stone_rock_boom —— 小石块炸裂（0.63s，mean -17.1 / peak -1.9dBFS）
+	#        220Hz 高通×2、700Hz -2.5、3.3k +6、6k 以上 +7 → 清脆
+	#
+	#   ⚠ 两个都是 wav 裸 PCM：零预热，甩出去 / 炸开那一帧就响
+	#   ⚠ 处理链见 `_工具/做音效_石头爆发.py`，想换音色改那里重跑（两版一起生成）
+	"stone_burst": "stone_burst.wav",
+	"stone_rock_boom": "stone_rock_boom.wav",
+	# ── 法战球的三个音（2026-12-15 用户给的三集录屏 120641/120657/120624，各出一条）
+	#   ⚠ 处理链见 `_工具/做音效_法战.py`（含变调倍率与裁切区间）
+	#   · mage_slash —— 屏障斩（0.36s，mean -15.8 / peak -1.4dBFS）
+	#        120641 取一记闷响 ×0.85 压沉 → 挥剑屏障立起来那一下
+	#   · mage_parry —— 格挡火花（0.46s，mean -16.9 / peak -5.8dBFS）
+	#        120657 的高频渐强 ×1.12 → 屏障挡下弹体（走 _flash_spark 的闸门，一串子弹只响一次）
+	#   · mage_punch —— 刺拳命中（0.22s，mean -17.6 / peak -1.4dBFS）
+	#        120624 取 8.00 那一下 ×1.20 → 六连拳每拳 0.13s，短促不糊
+	"mage_slash": "mage_slash.wav",
+	"mage_parry": "mage_parry.wav",
+	"mage_punch": "mage_punch.wav",
+	# 2026-12-15 18:11 补四招挥拳声（出拳就响，不再只靠命中；4 招 4 个不同素材/倍率）
+	"mage_swing_a": "mage_swing_a.wav",
+	"mage_swing_b": "mage_swing_b.wav",
+	"mage_swing_c": "mage_swing_c.wav",
+	"mage_swing_d": "mage_swing_d.wav",
+	# ══ 2026-12-28 音频设计 v1 样板批：通用层（桌面物理族）+ 钢铁侠整套（玻璃电流族）
+	#    全部为新合成样板件（48k/16bit/mono wav）；原 7 球素材与塔露拉全部原样保留
+	"hit_light_a": "hit_light_a.wav",
+	"hit_light_b": "hit_light_b.wav",
+	"hit_light_c": "hit_light_c.wav",
+	"hit_heavy_a": "hit_heavy_a.wav",
+	"hit_heavy_b": "hit_heavy_b.wav",
+	"ball_bump_a": "ball_bump_a.wav",
+	"ball_wall_a": "ball_wall_a.wav",
+	"ball_death_a": "ball_death_a.wav",
+	"ball_death_b": "ball_death_b.wav",
+	"match_start": "match_start.wav",
+	"match_count_a": "match_count_a.wav",
+	"match_count_b": "match_count_b.wav",
+	"match_count_c": "match_count_c.wav",
+	"charge_tip_a": "charge_tip_a.wav",
+	"charge_tip_b": "charge_tip_b.wav",
+	"charge_tip_c": "charge_tip_c.wav",
+	"charge_ready": "charge_ready.wav",
+	"result_win": "result_win.wav",
+	"result_lose": "result_lose.wav",
+	"ui_hover": "ui_hover.wav",
+	"ui_click": "ui_click.wav",
+	"ui_confirm": "ui_confirm.wav",
+	"ui_back": "ui_back.wav",
+	"ui_error": "ui_error.wav",
+	"ui_drag_pick": "ui_drag_pick.wav",
+	"ui_drag_drop": "ui_drag_drop.wav",
+	"ironman_laser_fire_a": "ironman_laser_fire_a.wav",
+	"ironman_laser_fire_b": "ironman_laser_fire_b.wav",
+	"ironman_laser_hit_a": "ironman_laser_hit_a.wav",
+	"ironman_laser_hit_b": "ironman_laser_hit_b.wav",
+	"ironman_missile_fire_a": "ironman_missile_fire_a.wav",
+	"ironman_missile_fire_b": "ironman_missile_fire_b.wav",
+	"ironman_missile_boom_a": "ironman_missile_boom_a.wav",
+	"ironman_missile_boom_b": "ironman_missile_boom_b.wav",
+	"ironman_drone_deploy": "ironman_drone_deploy.wav",
+	"ironman_drone_beam_a": "ironman_drone_beam_a.wav",
+	"ironman_drone_beam_b": "ironman_drone_beam_b.wav",
+	"ironman_charge_ready": "ironman_charge_ready.wav",
 }
 
 var _sfx_cache := {}         # key → AudioStream；null = 查过了，没有这个文件
@@ -773,6 +942,37 @@ func play_sfx(key: String, at: Vector2 = Vector2(-1.0, -1.0), vol_db: float = 0.
 	p.play()
 	if trace and at.x >= 0.0:
 		pass          # 位置只用来调试打印，不影响播放
+
+
+# ── 通用音效自动触发（2026-12-28 样板批）：纯反馈，不动数值、不吃战斗随机轨
+#   ⚠ 音高抖动走独立的 _sfx_rng，绝不能用全局 randf（那是战斗种子轨，动了回放就不一致）
+var _sfx_rng: RandomNumberGenerator = null
+var _sfx_gate := {}          # key → 上次触发的 msec（限频）
+
+func sfx_auto(key: String, vol_db: float, jitter: float = 0.0, gap_ms: int = 0) -> bool:
+	if key == "" or embed_mode:
+		return false
+	var now: int = Time.get_ticks_msec()
+	if gap_ms > 0 and now - int(_sfx_gate.get(key, -1000000)) < gap_ms:
+		return false
+	_sfx_gate[key] = now
+	var pt: float = 1.0
+	if jitter > 0.0:
+		if _sfx_rng == null:
+			_sfx_rng = RandomNumberGenerator.new()
+			_sfx_rng.randomize()
+		pt = 1.0 + _sfx_rng.randf_range(-jitter, jitter)
+	play_sfx(key, Vector2(-1.0, -1.0), vol_db, pt)
+	return true
+
+func sfx_pick(keys: Array, vol_db: float, jitter: float = 0.0, gap_ms: int = 0) -> bool:
+	if keys.is_empty():
+		return false
+	if _sfx_rng == null:
+		_sfx_rng = RandomNumberGenerator.new()
+		_sfx_rng.randomize()
+	var k: String = str(keys[_sfx_rng.randi_range(0, keys.size() - 1)])
+	return sfx_auto(k, vol_db, jitter, gap_ms)
 
 
 # 命名通道：同一个名字只占一个播放器，可循环、可中途 stop。
@@ -909,6 +1109,49 @@ func stop_music() -> void:
 	_music_key = ""
 	if _music_player != null:
 		_music_player.stop()
+
+
+# ⚠⚠⚠ 对局结束 / 中途取消（ESC）/ 回准备页：【必须】把所有还挂着的音掐掉。
+#
+#   2026-12-14 用户报：「音乐异常无法停止，对局结束依旧唱个不停」；
+#   「防空球的音效如果在中途取消对局就响个不停」；「其他球估计有类似的情况」。
+#
+#   病根不是某颗球写错，是【没人负责收尾】：
+#   · 播放器全挂在 main 底下（不是球底下），球被 free 了它们还活着；
+#   · 防空球的循环警报只在 `alive == false` 时自己停 —— 中途取消对局球还活着，
+#     只是不再 update，那句 stop 永远走不到；
+#   · `_open_setup()` 以前一行音频代码都没有。
+#
+#   keep_music=true 给结算页用：战斗音全收，但阵亡曲 / 获胜曲要留着继续放。
+func stop_all_audio(keep_music: bool = false) -> void:
+	# ① 命名通道：防空警报、轰炸铺底这种「一直循环」的长音
+	#   ⚠ 只 stop + 清 stream，【不要】把字典清空 —— 节点还挂在树上，
+	#     留着下次同名音直接复用；clear() 会让它们变成没人引用的孤儿节点
+	for k in _named_sfx.keys():
+		var p = _named_sfx[k]
+		if p != null and is_instance_valid(p):
+			p.stop()
+			p.stream = null
+	# ② 音效池（轮转复用的短音）
+	for p in _sfx_pool:
+		if is_instance_valid(p):
+			p.stop()
+	# ③ 台词通道
+	if _voice_player != null and is_instance_valid(_voice_player):
+		_voice_player.stop()
+	# ④ 兜底：扫 main 底下【所有】AudioStreamPlayer。
+	#   球是 RefCounted（不是 Node），自己没法持有播放器，只能全挂 main ——
+	#   音符球的曲目 / 叮 / 碰撞闷响就属于这一类，它们不在上面三个容器里。
+	#   ⚠ keep_music 时要跳过 _music_player，否则结算曲一进结算页就被掐
+	for c in get_children():
+		if c is AudioStreamPlayer:
+			var ap := c as AudioStreamPlayer
+			if keep_music and ap == _music_player:
+				continue
+			ap.stop()
+	# ⑤ 收尾曲（阵亡 / 获胜）。结算页要放它，所以能被 keep_music 挡下
+	if not keep_music:
+		stop_music()
 
 
 func _music_stream(key: String):
@@ -1169,6 +1412,13 @@ const PATH_RENAMED := {
 # 只在名单里出现过的类型会被刷新，删掉球也不清空——你调过的数永远留着
 var templates := {}
 
+# 每种球的「数值方案」：一种球可以存好几套强度，一键切。
+#   { "res://balls/xxx.gd": { "active": "方案名", "items": [{"name":..,"params":{..}}] } }
+#   ⚠ 按【球类型】存，跟 templates 同一个口径：同种球共享方案
+#   ⚠ 队伍不进方案（跟 templates 一样）—— 切换强度不该顺手把你配好的队改了
+var presets := {}
+const PRESET_MAX := 12       # 一种球最多存几套，防 roster.json 无限膨胀
+
 # 实际存档路径。正常跑用 SAVE_PATH；测试时用 -- --save=user://xxx.json 指到别处，
 # 免得调试跑把玩家的存档冲掉
 var save_path := SAVE_PATH
@@ -1220,6 +1470,27 @@ func _snapshot_roster() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SNAPSHOT_DIR.path_join(names[i])))
 
 
+# 一颗球的全部参数（存档 / 数值方案 共用同一份口径，别写两份）
+#   ⚠ hp 存的是「配置血量」不是当前血量，否则打一半关游戏会把残血当成满血
+#   ⚠ radius 同理：钢卷打久了会变大，存盘要记它本来的尺寸
+#   with_team=false 时剔掉队伍：数值方案不该顺手改配队（跟 templates 一样）
+func _params_of(b, with_team: bool = true) -> Dictionary:
+	var ps := {}
+	for def in b.param_defs():
+		var k: String = def["key"]
+		if not with_team and k == "team":
+			continue
+		var v = b.get(k)
+		if k == "hp":
+			v = b.max_hp
+		if k == "radius":
+			v = b.radius_for_save()
+		if v is Color:
+			v = "#" + (v as Color).to_html(false)
+		ps[k] = v
+	return ps
+
+
 func _save_roster() -> void:
 	# ⚠⚠ 肉鸽战斗里【绝对不许】写名单（2026-12-05 用户明确要求数据隔离）
 	#   肉鸽的玩家球和敌人是临时造出来的，这时候写盘会把名单、甚至 templates
@@ -1234,8 +1505,10 @@ func _save_roster() -> void:
 		push_warning("[存档] 无头模式禁止写真实存档，本次不落盘（要落盘请显式传 --save=）")
 		return
 	# 球被删光了也要写，写空表；下次读不到有效名单就用默认阵容
+	# ⚠ 名单取自 _save_lineup()：按对局码临时换上的阵容不算「上场名单」，
+	#   不然点一次记录，存档里的 6 人阵容就被换成那条记录的 2 人了
 	var out: Array = []
-	for active in balls:
+	for active in _save_lineup():
 		var b = mimic.identity(active)
 		# ⚠ 毛猴（大圣的亡语分身）不进存档：它只是大圣的一部分，
 		#   不该出现在名单里
@@ -1246,19 +1519,7 @@ func _save_roster() -> void:
 		if scr is Script:
 			path = scr.resource_path
 
-		var ps := {}
-		for def in b.param_defs():
-			var k: String = def["key"]
-			var v = b.get(k)
-			# hp 存的是「配置血量」不是当前血量，否则打一半关游戏会把残血当成满血
-			if k == "hp":
-				v = b.max_hp
-			# radius 同理：钢卷打久了会变大，存盘要记它本来的尺寸
-			if k == "radius":
-				v = b.radius_for_save()
-			if v is Color:
-				v = "#" + (v as Color).to_html(false)
-			ps[k] = v
+		var ps := _params_of(b)
 
 		out.append({"type": path, "params": ps})
 		if path != "":
@@ -1291,6 +1552,7 @@ func _save_roster() -> void:
 		"templates": templates,
 		"arena": {"side": arena_side, "custom": arena_custom},
 		"matches": match_history,
+		"presets": presets,
 	}, "\t"))
 	f.close()
 
@@ -1383,6 +1645,18 @@ func _try_load(path: String) -> bool:
 			if not templates.has(new_p):
 				templates[new_p] = templates[old_p]
 			templates.erase(old_p)
+
+	# 每种球的数值方案（2026-12-14）：老存档没这个键就是空表
+	var pset = data.get("presets", null)
+	if typeof(pset) == TYPE_DICTIONARY:
+		presets = (pset as Dictionary).duplicate(true)
+		# ⚠ 球脚本改过文件名的话，方案也得跟着搬，不然「光之女皇」的几套强度全丢
+		for old_p in PATH_RENAMED:
+			if presets.has(old_p):
+				var np: String = PATH_RENAMED[old_p]
+				if not presets.has(np):
+					presets[np] = presets[old_p]
+				presets.erase(old_p)
 
 	# 每场对局记录（种子/时长/胜方）：老存档没这个键就是空表
 	var mh = data.get("matches", null)
@@ -1738,6 +2012,9 @@ func _open_data_library() -> void:
 
 
 func _open_setup() -> void:
+	# ⚠⚠ 回准备页 = 结束对局 or ESC 中途取消，两种都得把音频收干净。
+	#   放在最前面：下面会重建整套 UI，中间任何一步 return 都不能漏掉这一步
+	stop_all_audio()
 	state = "setup"
 	floats.clear()
 	_close_result()
@@ -1749,6 +2026,12 @@ func _open_setup() -> void:
 		rogue_mode = false
 		rogue_player = null
 		balls = []          # 逼下面那条分支重新读 roster.json
+
+	# ⚠ 种子局/记录复现局用的是对局码里带来的临时名单：回准备页必须换回来，
+	#   不然「点一次记录」就等于把你现在的阵容永久换成那条记录的阵容
+	if not _lineup_stash.is_empty():
+		balls = _lineup_stash.duplicate()
+		_lineup_stash.clear()
 
 	_restore_roster()
 
@@ -1956,19 +2239,44 @@ func _setup_settings_column() -> Control:
 	col.add_child(_label("种子", UIS.FS_LABEL, UIS.T3))
 
 	seed_input = LineEdit.new()
-	seed_input.placeholder_text = "留空 = 每局随机（结算页会给种子码）"
+	seed_input.placeholder_text = "留空 = 每局随机（结算页会给对局码）"
 	seed_input.custom_minimum_size = Vector2(0, 64)
 	seed_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	seed_input.add_theme_font_override("font", font)
 	seed_input.add_theme_font_size_override("font_size", 22)
 	seed_input.add_theme_stylebox_override("normal", _field_style(UIS.BG_INSET))
 	seed_input.add_theme_stylebox_override("focus", _field_style(UIS.BG_INSET))
-	# 输入实时解析成 next_seed：填了合法正整数 → 下一局用它；清空/乱填 → 回到随机。
+	# 输入实时解析成 next_seed（+ 名单）：77 开头的长数字 = 带名单的对局码；
+	# 其它纯数字 = 只用这个种子（名单不动）；清空/乱填 → 回到随机。
 	# ⚠ 别把解析放到 start_battle —— 那会把程序里设好的 next_seed 冲掉
+	# ⚠ 走 _parse_seed_code：纯数字对局码 / 老格式「812345@音速球,石头球」都吃
 	seed_input.text_changed.connect(func(t: String) -> void:
-		var txt: String = t.strip_edges()
-		next_seed = int(txt) if (txt != "" and txt.is_valid_int() and int(txt) > 0) else -1)
+		_parse_seed_code(t))
 	col.add_child(seed_input)
+
+	var seed_hint := _label("短数字 = 只换种子（名单不动）；77 开头的长数字对局码 = 连名单一起复现", 18, UIS.T3)
+	seed_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# ⚠ 必须 EXPAND_FILL：不给宽度的话 Label 按整行文字撑开，autowrap 永远不触发，
+	#   在窄栏里会直接顶出右边界
+	seed_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seed_hint.custom_minimum_size = Vector2(0, 0)
+	col.add_child(seed_hint)
+
+	# ── 对局记录：最近 50 场，点一下就按那场的名单 + 种子重开
+	#   ⚠ 空表时别用 disabled（这个主题下禁用态就是个灰字，认不出是按钮），
+	#     照常可点，里面自己会写「还没有记录」
+	var rec_btn := _ghost_btn("对局记录（%d）" % match_history.size(), 22)
+	rec_btn.custom_minimum_size = Vector2(0, 64)
+	rec_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rec_btn.pressed.connect(_open_records)
+	col.add_child(rec_btn)
+
+	# ── 做局搜索：指定名单 + 赢家 + 剩余血量，让游戏自己找一个能打出这个结果的种子
+	var hunt_btn := _ghost_btn("做局搜索（指定赢家找种子）", 22)
+	hunt_btn.custom_minimum_size = Vector2(0, 64)
+	hunt_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hunt_btn.pressed.connect(_open_hunt)
+	col.add_child(hunt_btn)
 
 	# 所有球都在同一队时提醒一句：同队不掉血，这种局只能靠时长收场
 	var pl_all := players()
@@ -2307,6 +2615,8 @@ func _draw_ball_icon(c: Control, b) -> void:
 	var s: float = maxf((side * 0.5 - maxf(side * 0.04, 3.0)) / maxf(float(b.radius) * margin, 1.0), 0.0001)
 	var ctr := Vector2(c.size.x, c.size.y) * 0.5
 	c.draw_set_transform(ctr - b.pos * s, 0.0, Vector2(s, s))
+	# 缩略图模式：球自己知道「这一笔是画在格子里，不是战场」，好把剑/巨石收起来
+	b.icon_mode = true
 	if b.has_custom_body():
 		b.draw_extra(c, ThemeDB.fallback_font)
 	else:
@@ -2314,6 +2624,11 @@ func _draw_ball_icon(c: Control, b) -> void:
 		c.draw_arc(b.pos, b.radius - 1.5, 0.0, TAU, 48, Color(0, 0, 0, 0.28), 3.0)
 		c.draw_circle(b.pos + Vector2(-b.radius * 0.32, -b.radius * 0.34), b.radius * 0.3,
 			Color(1, 1, 1, 0.10))
+		# 球体是圆球、但球面还有自己的部件要露出来的（钢铁侠球）：叠上 draw_extra / draw_overlay
+		if b.has_method("icon_shows_decor") and b.icon_shows_decor():
+			b.draw_extra(c, ThemeDB.fallback_font)
+			if b.has_method("draw_overlay"):
+				b.draw_overlay(c, ThemeDB.fallback_font)
 	# 有些球的「家伙」是画在球后面的（三叉戟），战场上那一层图标里没有，
 	# 所以留个口子让它自己补上。
 	# ⚠ 这类球内部会 set_transform_matrix（贴精灵），会把上面这层图标变换覆盖掉，
@@ -2322,6 +2637,7 @@ func _draw_ball_icon(c: Control, b) -> void:
 		if b.get("icon_xf") != null:
 			b.icon_xf = Transform2D(0.0, Vector2(s, s), 0.0, ctr - b.pos * s)
 		b.draw_icon(c)
+	b.icon_mode = false
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -2463,6 +2779,7 @@ func _on_drop_ball(data) -> void:
 	var path: String = str(data.get("path", ""))
 	for s in BALL_TYPES:
 		if s.resource_path == path:
+			sfx_auto("ui_drag_drop", -8.0, 0.0, 0)
 			_on_add_ball.call_deferred(s)
 			return
 
@@ -2787,6 +3104,7 @@ func start_rogue_battle(li: int) -> void:
 	rogue_mode = true
 	rogue_player = pb
 	next_seed = -1        # 肉鸽每局现摇种子，不吃名单页那个输入框
+	next_seed_names.clear()   # 肉鸽的名单是临时造的，绝不能被对局码顶掉
 	start_battle()
 
 
@@ -2975,6 +3293,9 @@ func _open_ball_params(index: int) -> void:
 	var title := _label(b.display_name, 44, UIS.T1)
 	root.add_child(_params_identity(b, title))
 
+	# ── 数值方案：同一种球存好几套强度，点一下就整组换过去
+	root.add_child(_preset_bar(b, index))
+
 	root.add_child(_line())
 
 	# ── 参数列表
@@ -3011,6 +3332,172 @@ func _open_ball_params(index: int) -> void:
 	#   玩家在参数界面调出来的数值就是他的最终设定，不是「临时试玩」，
 	#   一键还原成代码里写死的默认值等于把他调了半天的东西全抹掉。
 	#   删球统一走名单行上那个叉号，不在这里给第二个入口。
+
+
+# ═══════════════════════════════════════════════════════════════
+#  数值方案（2026-12-14 用户：「一个球可以有多种数值方案……三种不同强度，
+#  我就可以一键切换，同时命名也可以不一样」）
+#
+#  · 一行方案按钮，点哪个就整组参数换过去（名字/颜色/血量/技能数全算）
+#  · 下面一行：方案名输入框 + 存为方案 / 改名 / 删除
+#  · 按【球类型】存在 roster.json 的 "presets" 里，跟着模板一起迁移改名
+#  ⚠ 队伍不进方案：切强度不该顺手把你配好的队改了
+#  ⚠ 切换后必须 _open_ball_params(index) 重画一遍，不然数字框还停在旧值上
+# ═══════════════════════════════════════════════════════════════
+
+func _preset_path(b) -> String:
+	var scr = b.get_script()
+	return scr.resource_path if scr is Script else ""
+
+
+func _preset_items(path: String) -> Array:
+	var rec = presets.get(path, null)
+	if typeof(rec) != TYPE_DICTIONARY:
+		return []
+	var it = (rec as Dictionary).get("items", [])
+	return it if typeof(it) == TYPE_ARRAY else []
+
+
+func _preset_active(path: String) -> String:
+	var rec = presets.get(path, null)
+	if typeof(rec) != TYPE_DICTIONARY:
+		return ""
+	return str((rec as Dictionary).get("active", ""))
+
+
+func _preset_bar(b, index: int) -> Control:
+	var path := _preset_path(b)
+	var items := _preset_items(path)
+	var active := _preset_active(path)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	box.add_child(_label("数值方案（点一下整组换过去）", UIS.FS_LABEL, UIS.T3))
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	box.add_child(row)
+
+	if items.is_empty():
+		var hint := _label("还没有方案 —— 在下面输入名字，点「存为方案」把现在这套存起来",
+			20, UIS.T3)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(hint)
+	for i in items.size():
+		var it: Dictionary = items[i]
+		var nm := str(it.get("name", "?"))
+		var cb := _ghost_btn(("✓ " if nm == active else "") + nm, 22)
+		cb.custom_minimum_size = Vector2(0, 56)
+		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_sel_look(cb, nm == active)
+		cb.pressed.connect(_preset_apply.bind(b, index, path, i))
+		row.add_child(cb)
+
+	# 名字行：存 / 改名 / 删
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 8)
+	box.add_child(row2)
+
+	var ed := LineEdit.new()
+	ed.text = active
+	ed.placeholder_text = "方案名（切换强度时球名也可以不一样）"
+	ed.custom_minimum_size = Vector2(0, 60)
+	ed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ed.add_theme_font_override("font", font)
+	ed.add_theme_font_size_override("font_size", 22)
+	ed.add_theme_stylebox_override("normal", _field_style(UIS.BG_INSET))
+	ed.add_theme_stylebox_override("focus", _field_style(UIS.BG_INSET))
+	row2.add_child(ed)
+
+	var save_btn := _ghost_btn("存为方案", 22)
+	save_btn.custom_minimum_size = Vector2(200, 60)
+	save_btn.pressed.connect(func() -> void: _preset_save(b, index, path, ed.text))
+	row2.add_child(save_btn)
+
+	# 没选中任何方案时，改名/删除直接不摆出来 —— 这个主题下禁用态就是一行灰字，
+	# 摆个认不出来的按钮不如不摆（前面「对局记录」栽过一次）
+	if active != "":
+		var ren_btn := _ghost_btn("改名", 22)
+		ren_btn.custom_minimum_size = Vector2(150, 60)
+		ren_btn.pressed.connect(func() -> void: _preset_rename(index, path, active, ed.text))
+		row2.add_child(ren_btn)
+
+		var del_btn := _ghost_btn("删除", 22)
+		del_btn.custom_minimum_size = Vector2(150, 60)
+		del_btn.pressed.connect(func() -> void: _preset_delete(index, path, active))
+		row2.add_child(del_btn)
+	return box
+
+
+# 点方案：整组参数换过去（走 _apply_saved，联动项会一起算）
+func _preset_apply(b, index: int, path: String, i: int) -> void:
+	var items := _preset_items(path)
+	if i < 0 or i >= items.size():
+		return
+	var it: Dictionary = items[i]
+	var rec: Dictionary = presets.get(path, {})
+	_apply_saved(b, it.get("params", {}))
+	rec["active"] = str(it.get("name", ""))
+	presets[path] = rec
+	_save_roster()
+	_open_ball_params(index)
+
+
+# 把此刻这套存成一个方案（同名就是覆盖）
+func _preset_save(b, index: int, path: String, nm: String) -> void:
+	if path == "":
+		return
+	var name2 := nm.strip_edges()
+	if name2 == "":
+		name2 = "%s 方案" % b.display_name
+	var items := _preset_items(path).duplicate()
+	var ps := _params_of(b, false)          # ⚠ 队伍不进方案
+	var hit := -1
+	for i in items.size():
+		if str((items[i] as Dictionary).get("name", "")) == name2:
+			hit = i
+			break
+	if hit >= 0:
+		items[hit] = {"name": name2, "params": ps}
+	else:
+		items.append({"name": name2, "params": ps})
+	while items.size() > PRESET_MAX:
+		items.pop_front()
+	presets[path] = {"active": name2, "items": items}
+	_save_roster()
+	_open_ball_params(index)
+
+
+func _preset_rename(index: int, path: String, old: String, nm: String) -> void:
+	var name2 := nm.strip_edges()
+	if name2 == "" or name2 == old:
+		return
+	var items := _preset_items(path).duplicate()
+	for it in items:
+		if str((it as Dictionary).get("name", "")) == old:
+			(it as Dictionary)["name"] = name2
+			break
+	var rec: Dictionary = presets.get(path, {})
+	rec["items"] = items
+	if str(rec.get("active", "")) == old:
+		rec["active"] = name2
+	presets[path] = rec
+	_save_roster()
+	_open_ball_params(index)
+
+
+func _preset_delete(index: int, path: String, name2: String) -> void:
+	var items := _preset_items(path).duplicate()
+	for i in range(items.size() - 1, -1, -1):
+		if str((items[i] as Dictionary).get("name", "")) == name2:
+			items.remove_at(i)
+	var rec: Dictionary = presets.get(path, {})
+	rec["items"] = items
+	rec["active"] = ""
+	presets[path] = rec
+	_save_roster()
+	_open_ball_params(index)
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -3212,6 +3699,53 @@ func _param_row(b, def: Dictionary, title: Label) -> Control:
 			)
 			row.add_child(cp)
 			row.add_child(hex)
+
+		"pick":
+			# 左右翻页式选择器（参数页没有弹出菜单，列表再长也是 ◀ 当前项 ▶）
+			# ⚠⚠ 状态放字典里：GDScript 的 lambda 捕获局部 int 是【按值】，
+			#    两个箭头各改各的副本，翻页会失灵。字典是引用类型，改得动。
+			# ⚠ 初次进页面只显示、不 _write —— 否则每开一次参数页就存一次盘
+			var opts: Array = def.get("options", [])
+			if opts.is_empty():
+				opts = [{"label": "（没有可用选项）", "value": ""}]
+			var cur: String = str(b.get(key))
+			var st := {"i": 0}
+			for i in opts.size():
+				if str(opts[i].get("value", "")) == cur:
+					st["i"] = i
+					break
+
+			var holder := HBoxContainer.new()
+			holder.add_theme_constant_override("separation", 8)
+			holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+			var val := _label("", 26, UIS.T1)
+			val.custom_minimum_size = Vector2(0, 74)
+			val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			val.clip_text = true
+
+			var show = func(apply: bool) -> void:
+				var o: Dictionary = opts[int(st["i"])]
+				val.text = "%d/%d　%s" % [int(st["i"]) + 1, opts.size(), str(o.get("label", ""))]
+				if apply:
+					_write(b, key, o.get("value", ""))
+
+			show.call(false)
+			var back := _step_btn("◀")
+			back.pressed.connect(func() -> void:
+				st["i"] = (int(st["i"]) - 1 + opts.size()) % opts.size()
+				show.call(true)
+			)
+			var fwd := _step_btn("▶")
+			fwd.pressed.connect(func() -> void:
+				st["i"] = (int(st["i"]) + 1) % opts.size()
+				show.call(true)
+			)
+			holder.add_child(back)
+			holder.add_child(val)
+			holder.add_child(fwd)
+			row.add_child(holder)
 
 		_:
 			row.add_child(_num_field(b, def, key))
@@ -3495,6 +4029,7 @@ func _solid_btn(text: String, size: int) -> Button:
 	var f: StyleBoxFlat = UIS.btn_primary_hover()
 	f.border_color = UIS.ACC
 	b.add_theme_stylebox_override("focus", f)
+	b.pressed.connect(func() -> void: sfx_auto("ui_click", -10.0, 0.04, 30))
 	return b
 
 
@@ -3514,6 +4049,7 @@ func _ghost_btn(text: String, size: int) -> Button:
 	var f: StyleBoxFlat = UIS.btn_ghost_hover()
 	f.border_color = Color("#d8f04a", 0.55)
 	b.add_theme_stylebox_override("focus", f)
+	b.pressed.connect(func() -> void: sfx_auto("ui_click", -10.0, 0.04, 30))
 	return b
 
 
@@ -3522,6 +4058,9 @@ func _ghost_btn(text: String, size: int) -> Button:
 # ═══════════════════════════════════════════════════════════════
 
 func start_battle() -> void:
+	# ⚠ 对局码里带了名单就先换阵容 —— 必须排在下面那句 size 检查【之前】，
+	#   否则「当前名单只有 1 颗球」时连开都开不了，码再对也没用
+	_apply_seed_lineup()
 	if balls.size() < 2:
 		return
 
@@ -3543,6 +4082,7 @@ func start_battle() -> void:
 	_restore_roster()
 
 	floats.clear()
+	dmg_float_acc.clear()
 	winner_name = ""
 	winner_side = null
 	over_time = 0.0
@@ -3616,6 +4156,7 @@ func start_battle() -> void:
 	if not embed_mode:
 		_make_exit_btn()
 	state = "battle"
+	sfx_auto("match_start", -4.0, 0.0, 0)
 
 	# 回放第 0 帧：摆位刚定、还没动过的样子
 	_rec_sample()
@@ -3824,6 +4365,32 @@ func _seed_tick() -> void:
 	rng.seed = s     # main 自己那条轨道：摆位、撞墙抖动、飘字偏移
 
 
+# ═══════════════════════════════════════════════════════════════
+#  雪球：把被卷在体内的球贴到雪球身上（2026-12-17）
+#  每帧在所有碰撞/道具约束之后跑一遍：
+#    · 位置 = 雪球圆心 + capture_off（偏移由雪球 update 算好，始终在雪球体内）
+#    · 速度归零：不自己走、不撞墙、不触发任何接触（碰撞对在 _collide 开头已跳过）
+#    · 雪球要是没了（死了/被清出场），当场放人，别把人永远钉在半空
+# ═══════════════════════════════════════════════════════════════
+func _sync_swallowed() -> void:
+	for b in balls:
+		if b.captured_by == null:
+			continue
+		if not b.alive:
+			b.captured_by = null
+			b.capture_off = Vector2.ZERO
+			continue
+		var cap = b.captured_by
+		if not is_instance_valid(cap) or not cap.alive or cap.is_gone():
+			b.captured_by = null
+			b.capture_off = Vector2.ZERO
+			if not b.is_gone() and b.vel.length_squared() <= 0.0001:
+				b.vel = Vector2.RIGHT * maxf(b.speed_now(), 1.0)
+			continue
+		b.pos = cap.pos + b.capture_off
+		b.vel = Vector2.ZERO
+
+
 func _physics_process(delta: float) -> void:
 	# ⚠ 摆在最前面、且在 state 判断之外：震动要在「结算/暂停」时也能自己走完并复位
 	_tick_shake(delta)
@@ -3871,6 +4438,10 @@ func _physics_process(delta: float) -> void:
 			continue
 		b.contacts_now = {}
 		b.update(delta)
+		# 被雪球卷在体内的球：位置由 _sync_swallowed() 统一贴着雪球摆，
+		# 不自己撞墙、不锁自己的速度、也不参与任何碰撞（见 _collide 开头）
+		if b.captured_by != null:
+			continue
 		_bounce_walls(b)
 		_hold_speed(b)
 		# 肉鸽模式：玩家那颗球的【方向】由人接管。速度仍归 _hold_speed 管，
@@ -3896,6 +4467,9 @@ func _physics_process(delta: float) -> void:
 			prop.step(self, delta, prop_previous)
 	for prop in late_props:
 		prop.step(self, delta, prop_previous)
+
+	# 被雪球卷住的球：位置/速度以雪球为准（放在最终约束之后，位置才是本帧最终值）
+	_sync_swallowed()
 
 	# 本帧接触状态存档，供下一帧判断「是不是新碰上」
 	for b in balls:
@@ -3990,6 +4564,10 @@ func _physics_process(delta: float) -> void:
 		# state == "over" 之后每帧都会进这个块，不设闸会把曲子每帧重头开一遍
 		if not _end_music_done:
 			_end_music_done = true
+			# ⚠⚠ 对局一结束【立刻】收战斗音，别等 1.2 秒后结算页弹出来才收 ——
+			#   中间这段球已经不再 update，循环警报 / 音符球曲目就白响 1.2 秒，
+			#   听起来就是「打完了还在唱」。keep_music=true 保住阵亡曲。
+			stop_all_audio(true)
 			_play_win_music()
 		# 回放落盘 + 每场记录（只走一次；state == "over" 之后每帧都会到这）
 		if rec_on:
@@ -4079,6 +4657,178 @@ func _avoid_axes(a: float, min_deg: float) -> float:
 
 
 # ═══════════════════════════════════════════════════════════════
+#  对局码（2026-12-14）：种子 + 参战名单 打包成一段文本
+#
+#  格式：<种子>@<球名>[,<球名>...]        例：812345@音速球,石头球
+#        球名后可带队伍号                   例：812345@音速球:1,石头球:2
+#        只写纯数字 = 老行为（用此刻的上场名单）
+#
+#  ⚠ 为什么要有：以前种子只是个数字，能不能复现全看「此刻上场的正好是同几颗球」。
+#    用户 2026-12-14 报：记了 1 号 2 号的种子，可现在上场的是 3 号 4 号 ——
+#    种子直接失效，还得手动把名单换回去才能重放。名单必须跟种子绑在一起走。
+#  ⚠ 生成的码会进结果页、记录页、URL（?seed=）三条路，三处都走同一个解析函数
+# ═══════════════════════════════════════════════════════════════
+
+func _parse_seed_code(txt: String) -> void:
+	var s := txt.strip_edges()
+	next_seed = -1
+	next_seed_names.clear()
+	if s == "":
+		return
+
+	# ① 纯数字对局码（2026-12-15 起，主格式）：77 + 球数(2) + 每颗球[类型索引(2)+队伍(1)] + 基础种子
+	if _decode_numeric_code(s):
+		return
+
+	# ② 老格式「种子@名,名(:队)」：旧记录/旧链接继续吃
+	var seed_part := s
+	var rest := ""
+	var at := s.find("@")
+	if at >= 0:
+		seed_part = s.substr(0, at).strip_edges()
+		rest = s.substr(at + 1)
+	if seed_part.is_valid_int() and int(seed_part) > 0:
+		next_seed = int(seed_part)
+
+	if rest.strip_edges() == "":
+		return
+	for raw in rest.split(",", false):
+		var one := raw.strip_edges()
+		if one == "":
+			continue
+		var team := 0
+		var cp := one.rfind(":")
+		if cp > 0:
+			var t := one.substr(cp + 1).strip_edges()
+			if t.is_valid_int():
+				team = int(t)
+				one = one.substr(0, cp).strip_edges()
+		if one != "":
+			next_seed_names.append({"name": one, "team": team})
+
+
+# 球库里的全部球名（BALL_TYPES + 隐藏，顺序就是「类型索引」）
+func _ball_pool_names() -> Array:
+	var out: Array = []
+	for pool in [BALL_TYPES, HIDDEN_BALL_TYPES]:
+		for t in pool:
+			var b = t.new()
+			out.append(str(b.display_name))
+			b = null
+	return out
+
+
+# 一颗球在球库里的类型索引（认不出返回 -1）
+func _ball_type_index(b) -> int:
+	var scr = b.get_script()
+	var path := ""
+	if scr is Script:
+		path = scr.resource_path
+	var idx := 0
+	for pool in [BALL_TYPES, HIDDEN_BALL_TYPES]:
+		for t in pool:
+			var sc: Script = t
+			if path != "" and sc.resource_path == path:
+				return idx
+			idx += 1
+	if path == "":
+		var nm := str(b.display_name)
+		var names := _ball_pool_names()
+		for i in names.size():
+			if names[i] == nm:
+				return i
+	return -1
+
+
+# 纯数字对局码 → next_seed + next_seed_names（不合法返回 false，调用方按普通数字种子处理）
+#   ⚠ 格式不合法时别清 next_seed，兜底逻辑由 _parse_seed_code 后面的老流程接手
+func _decode_numeric_code(s: String) -> bool:
+	if not s.begins_with("77") or s.length() < 10:
+		return false
+	for i in s.length():
+		var ch := s[i]
+		if ch < "0" or ch > "9":
+			return false
+	var cnt: int = int(s.substr(2, 2))
+	if cnt < 1 or cnt > 40:
+		return false
+	var need: int = 4 + cnt * 3
+	if s.length() <= need:
+		return false
+	var names := _ball_pool_names()
+	var out: Array = []
+	for i in cnt:
+		var off: int = 4 + i * 3
+		var ti: int = int(s.substr(off, 2))
+		if ti < 0 or ti >= names.size():
+			return false
+		var tm: int = int(s.substr(off + 2, 1))
+		out.append({"name": names[ti], "team": tm})
+	var tail: String = s.substr(need)
+	if not tail.is_valid_int() or int(tail) <= 0:
+		return false
+	next_seed = int(tail)
+	next_seed_names = out
+	return true
+
+
+# 本局的对局码。种子还没定（battle_seed == 0）时返回空串
+#   ⚠ 2026-12-15 起是【纯数字】：77 + 球数(2) + 每颗球[类型索引(2)+队伍(1)] + 种子
+#      例：2 颗球（音速球 idx5、石头球 idx6）种子 812345 → 7702050060812345
+#      有认不出的球（外来的/临时造的）时退回纯种子数字
+func _seed_code() -> String:
+	if battle_seed <= 0:
+		return ""
+	var pl: Array = players()
+	if pl.is_empty() or pl.size() > 99:
+		return "%d" % battle_seed
+	var idxs: Array = []
+	for b in pl:
+		var i: int = _ball_type_index(b)
+		if i < 0:
+			return "%d" % battle_seed
+		idxs.append(i)
+	var code: String = "77%02d" % pl.size()
+	for i in pl.size():
+		code += "%02d%d" % [int(idxs[i]), clampi(int(pl[i].team), 0, 9)]
+	code += "%d" % battle_seed
+	return code
+
+
+# 按对局码里的名单重造上场阵容（数值走 templates —— 玩家调好的那一套）
+#   ⚠ 一个名字都对不上就【原样不动】，宁可开当前这局，也别把人名单清空
+func _apply_seed_lineup() -> void:
+	if next_seed_names.is_empty():
+		return
+	var list: Array = []
+	for spec in next_seed_names:
+		var b = _make_ball_by_name(str(spec.get("name", "")))
+		if b == null:
+			continue
+		b.world = self
+		var path := ""
+		var scr = b.get_script()
+		if scr is Script:
+			path = scr.resource_path
+		if path != "" and templates.has(path):
+			_apply_saved(b, templates[path])
+		# 队伍最后落：_apply_saved 会把模板里的 team 一起带过来
+		b.team = int(spec.get("team", 0))
+		list.append(b)
+	next_seed_names.clear()
+	if list.size() < 2:
+		push_warning("[对局码] 名单里的球一个都没认出来，这一局按当前名单开")
+		return
+	_lineup_stash = balls.duplicate()
+	balls = list
+
+
+# 存档该写哪份名单：种子局写【开打前】那份，临时名单一个字节都不落盘
+func _save_lineup() -> Array:
+	return balls if _lineup_stash.is_empty() else _lineup_stash
+
+
+# ═══════════════════════════════════════════════════════════════
 #  回放录制（15fps 快照 + 弹射/技能事件 → user://replays/）
 # ═══════════════════════════════════════════════════════════════
 
@@ -4162,7 +4912,8 @@ func _rec_save() -> void:
 	}
 	var dir_path := "user://replays"
 	DirAccess.make_dir_recursive_absolute(dir_path)
-	var f := FileAccess.open("%s/replay_%s.json" % [dir_path, match_id.replace(":", "-")], FileAccess.WRITE)
+	_rec_last_file = "replay_%s.json" % match_id.replace(":", "-")
+	var f := FileAccess.open("%s/%s" % [dir_path, _rec_last_file], FileAccess.WRITE)
 	if f == null:
 		push_warning("回放写入失败：" + dir_path)
 		return
@@ -4174,16 +4925,862 @@ func _rec_save() -> void:
 
 
 # 每场一条记录，跟回放文件一起落进 roster.json（出问题能按种子重跑核对）
+#   2026-12-14 扩充：带上参战名单 / 每颗球的 Rating / 胜败 / 可直接复现的对局码
+#   ⚠ 老存档里的记录只有 {seed,dur,winner,time}，记录页要能容下那种缺项
 func _record_match() -> void:
+	var pl: Array = []
+	for b in players():
+		var side = b.team if int(b.team) != 0 else b
+		pl.append({
+			"name": b.display_name,
+			"team": int(b.team),
+			"rating": snappedf(_ball_rating(b), 0.001),
+			"win": (winner_name != "" and _side_name(side) == winner_name),
+			"alive": b.alive,
+		})
 	match_history.append({
 		"seed": battle_seed,
+		"code": _seed_code(),
 		"dur": snappedf(game_time, 0.1),
 		"winner": winner_name,
 		"time": Time.get_datetime_string_from_system(false, true),
+		"players": pl,
+		"replay": _rec_last_file,
 	})
 	while match_history.size() > 50:
 		match_history.pop_front()
 	_save_roster()
+
+
+# ═══════════════════════════════════════════════════════════════
+#  对局记录页（2026-12-14）
+#    最近 50 场，一行一场：时间 / 胜方 / 种子 / 参战球 + 各自 Rating。
+#    点一行 = 按那场的名单和种子直接开一局（对局码自己带名单，不用先改上场名单）
+#    ⚠ 记录里没有名单（2026-12-14 之前存的老记录）就退回「当前名单 + 那颗种子」
+# ═══════════════════════════════════════════════════════════════
+
+# ═══════════════════════════════════════════════════════════════
+#  做局搜索（2026-12-15 用户：「设定哪几颗球 + 指定胜利者 + 指定剩余血量 →
+#    给我找一个能打出这个结果的种子」）
+#
+#  实现要点：
+#   · 用本场景自己反复 start_battle() + 手动推帧（_physics_process(1/60)），
+#     每帧在 _process 里最多忙 12ms，界面不卡
+#   · 搜索期间 embed_mode=true（关音效/退出钮/结算面板）、rec_on=false（不落盘）
+#   · _lineup_stash 存住玩家原来的名单 → 搜索用的临时阵容绝不写进存档
+#   · 种子从随机起点开始，每试一颗 +1；试到结果上限或者用户点停止为止
+# ═══════════════════════════════════════════════════════════════
+
+func _process(_delta: float) -> void:
+	if not hunt_running:
+		return
+	var t0: int = Time.get_ticks_msec()
+	while hunt_running and Time.get_ticks_msec() - t0 < 12:
+		if not _hunt_work():
+			break
+
+
+# 推进当前这颗种子的对局：时间切片滚动推进，跑到结算或超时就换下一颗
+func _hunt_work() -> bool:
+	var cap: int = maxi(1, int(HUNT_HARD_CAP_SEC * 60.0))
+	var t0: int = Time.get_ticks_msec()
+	var dt: float = 1.0 / 60.0
+	# ⚠ 按时间切片（每次最多 6ms）并且每帧都看 hunt_running：
+	#   重阵容一帧物理很贵，按固定 180 帧跑会把界面卡住 -> 点暂停没反应
+	while hunt_running and state == "battle" and hunt_frames < cap \
+			and Time.get_ticks_msec() - t0 < 6:
+		_hunt_step_children(dt)   # ⚠ 必须排在主循环【之前】，跟引擎「父先子后」同序
+		_physics_process(dt)
+		_hunt_track_lead()
+		hunt_frames += 1
+	if not hunt_running:
+		return false
+	if state == "battle" and hunt_frames < cap:
+		return true
+	if state == "over":
+		_hunt_check()
+	hunt_tries += 1
+	hunt_seed += 1
+	if hunt_running:
+		_hunt_begin_seed()
+	_hunt_refresh_status()
+	return true
+
+
+# ⚠⚠ 2026-12-15 钢卷必胜搜不到局的根因：
+#   女皇的太阳舞（sun_dance.gd）/ 永恒彩虹（everlasting_rainbow.gd）的计时走的是
+#   引擎的 `_physics_process`（真实帧），而做局搜索是 main 自己手动 `_physics_process(1/60)`
+#   瞬间快进 —— 特效的帧率没跟着快进 → `is_casting()` 一直 true →
+#   damage_cap() 把女皇的挨打额度扣光后永久免伤 → 女皇永远不死 → 每颗种子空转到 120 秒上限。
+#   修法：搜索时把 main 底下带 `_physics_process` 的子节点（特效）接管过来：
+#   关掉引擎自己的物理帧，改成每推一帧模拟就亲手喂它一帧 dt → 跟正常对局同一口径。
+func _hunt_step_children(dt: float) -> void:
+	for c in get_children():
+		if not (c is Node) or not c.has_method("_physics_process"):
+			continue
+		if c.has_meta("hunt_drive"):
+			c.call("_physics_process", dt)
+		elif c.is_physics_processing():
+			c.set_physics_process(false)
+			c.set_meta("hunt_drive", true)
+			c.call("_physics_process", dt)
+
+
+# 记本局过程中的双方血量最大领先（只给「双方最大血量差」条件用；没勾选不干活）
+#   lead0 / lead1 都从 0 起算、只涨不落 → 记录的是整局「曾经领先过多少」的峰值
+func _hunt_track_lead() -> void:
+	if not hunt_diff_on or hunt_units.size() != 2:
+		return
+	var a = null
+	var b = null
+	for p in players():
+		if p == hunt_units[0]:
+			a = p
+		elif p == hunt_units[1]:
+			b = p
+	if a == null or b == null:
+		return
+	var d: float = float(a.hp) - float(b.hp)
+	if d > hunt_lead0:
+		hunt_lead0 = d
+	if -d > hunt_lead1:
+		hunt_lead1 = -d
+
+
+# 停止搜索：把接管的特效还给引擎（还在演出的恢复物理帧，演完的不用管）
+func _hunt_release_children() -> void:
+	for c in get_children():
+		if not (c is Node) or not c.has_meta("hunt_drive"):
+			continue
+		c.remove_meta("hunt_drive")
+		var casting: bool = c.has_method("is_casting") and bool(c.call("is_casting"))
+		c.set_physics_process(casting)
+
+
+func _hunt_begin_seed() -> void:
+	balls = hunt_units
+	next_seed = hunt_seed
+	hunt_frames = 0
+	hunt_lead0 = 0.0
+	hunt_lead1 = 0.0
+	start_battle()
+	_hunt_track_lead()           # 开局第一帧也记（这时差 = 双方 max_hp 之差）
+	rec_on = false               # 不写回放、不进对局记录
+	if ui != null and is_instance_valid(ui):
+		ui.visible = true        # 搜索页盖在模拟对局上面
+
+
+# 名字对比：候选片上的名字来自「新造的球」（剑客），模板套完可能被 RENAMED 成
+# 新显示名（剑客球）—— 跟 _make_ball_by_name 一个口径，去掉末尾的「球」再比
+func _hunt_name_eq(a: String, b: String) -> bool:
+	return a == b or a.trim_suffix("球") == b.trim_suffix("球")
+
+
+# 判定这一局是否命中目标：赢家名字对得上 + 人还活着 + 剩余血在容差里
+func _hunt_check() -> void:
+	if state != "over" or winner_name == "":
+		return
+	if not _hunt_name_eq(winner_name, hunt_winner):
+		return
+	var wb = null
+	for b in players():
+		if _hunt_name_eq(str(b.display_name), hunt_winner) and b.alive:
+			wb = b
+			break
+	if wb == null:
+		return
+	var hp: float = float(wb.hp)
+	if absf(hp - hunt_target_hp) > hunt_tol + 0.001:
+		return
+	# 勾了「双方最大血量差」才多这一条搜索条件（没勾永远放行）
+	if not _hunt_diff_ok(wb):
+		return
+	var item := {"seed": battle_seed, "code": _seed_code(), "hp": hp, "time": game_time}
+	if hunt_diff_on:
+		item["diff"] = _hunt_diff_value(wb)
+	hunt_results.append(item)
+	_hunt_fill_results()
+	# 找到够数就自动收手：state 必须离开 battle（否则物理恢复后底下会继续打完这局并落记录）
+	if hunt_results.size() >= HUNT_MAX_RESULTS:
+		_hunt_abort()
+		state = "setup"
+		hunt_paused = false
+		hunt_btn_lock = Time.get_ticks_msec() + 400
+		_update_hunt_btn()
+		_hunt_set_status("已找到 %d 局，自动停止（点结果直接开打；种子可复制）" % hunt_results.size())
+
+
+func _hunt_make_ball(nm: String):
+	var b = _make_ball_by_name(nm)
+	if b == null:
+		return null
+	b.world = self
+	var scr = b.get_script()
+	if scr is Script:
+		var path: String = scr.resource_path
+		if path != "" and templates.has(path):
+			_apply_saved(b, templates[path])
+	b.team = 0
+	return b
+
+
+func _hunt_read_fields() -> void:
+	if hunt_target_edit != null and is_instance_valid(hunt_target_edit):
+		var t := hunt_target_edit.text.strip_edges()
+		if t.is_valid_float():
+			hunt_target_hp = float(t)
+	if hunt_tol_edit != null and is_instance_valid(hunt_tol_edit):
+		var t2 := hunt_tol_edit.text.strip_edges()
+		if t2.is_valid_float():
+			hunt_tol = maxf(0.0, float(t2))
+	# 「双方最大血量差」：正/负都吃，填的不是数字就记坏（开搜时报出来）
+	hunt_diff_bad = false
+	if hunt_diff_edit != null and is_instance_valid(hunt_diff_edit):
+		var t3 := hunt_diff_edit.text.strip_edges()
+		if t3.is_valid_float():
+			hunt_diff = float(t3)
+		else:
+			hunt_diff_bad = true
+
+
+# 双方最大血量差（过程量）：整局过程中双方血量差的最大值，按填的符号取方向
+#   正数 = 胜者曾领先到这么多血；负数 = 败者曾领先到这么多血
+#   返回带符号的峰值：正 = 胜者领先过最多这么多，负 = 败者领先过最多这么多；认不出谁是谁返回 NAN
+func _hunt_diff_value(wb) -> float:
+	if hunt_units.size() != 2:
+		return NAN
+	var wpeak := -1.0
+	var lpeak := -1.0
+	if wb == hunt_units[0]:
+		wpeak = hunt_lead0
+		lpeak = hunt_lead1
+	elif wb == hunt_units[1]:
+		wpeak = hunt_lead1
+		lpeak = hunt_lead0
+	else:
+		return NAN
+	if hunt_diff >= 0.0:
+		return wpeak
+	return -lpeak
+
+
+# 条件判定：只要【达到/超过】填的领先量就算；没勾选 → 永远放行
+func _hunt_diff_ok(wb) -> bool:
+	if not hunt_diff_on:
+		return true
+	var pk: float = _hunt_diff_value(wb)
+	if is_nan(pk):
+		return false
+	return absf(pk) >= absf(hunt_diff) - 0.001
+
+
+func _hunt_start_search() -> void:
+	_hunt_read_fields()
+	if hunt_balls.size() < 2:
+		_hunt_set_status("至少选 2 颗球")
+		return
+	if hunt_winner == "" or not hunt_balls.has(hunt_winner):
+		_hunt_set_status("从上面点一颗球当胜利者")
+		return
+	hunt_units = []
+	for nm in hunt_balls:
+		var b = _hunt_make_ball(str(nm))
+		if b != null:
+			hunt_units.append(b)
+	if hunt_units.size() < 2:
+		_hunt_set_status("这些球认不出来，换一组")
+		return
+	# ── 离谱要求提前拦下：目标血必须在这颗球的 0~最大血量 之间，误差不许大过最大血量
+	var wmax := -1.0
+	var wball = null
+	for b in hunt_units:
+		if _hunt_name_eq(str(b.display_name), hunt_winner):
+			wmax = float(b.max_hp)
+			wball = b
+	if wmax <= 0.0:
+		_hunt_set_status("胜利者不在参赛球里，重新点一下")
+		return
+	# ── 双方最大血量差（勾选才有，过程量）：只对 2 颗球（一胜一败）有意义，
+	#    先看数值能不能做到（领先量不可能超过那颗球自己的最大血量），做不到直接说清
+	if hunt_diff_on:
+		if hunt_diff_bad:
+			_hunt_set_status("「双方最大血量差」填个数字（正数 = 胜者曾领先，负数 = 败者曾领先）")
+			return
+		if hunt_units.size() != 2:
+			_hunt_set_status("「双方最大血量差」只管 2 颗球（一方胜者、一方败者），现在选了 %d 颗" % hunt_units.size())
+			return
+		var lb = null
+		for b in hunt_units:
+			if b != wball:
+				lb = b
+		if lb == null:
+			_hunt_set_status("胜利者不在参赛球里，重新点一下")
+			return
+		var lmax: float = float(lb.max_hp)
+		var lim: float = wmax if hunt_diff >= 0.0 else lmax
+		if absf(hunt_diff) > lim + 0.001:
+			var who: String = hunt_winner if hunt_diff >= 0.0 else str(lb.display_name)
+			_hunt_set_status("「双方最大血量差」要得太大了：%s 最多只能领先 %.1f 血" % [who, lim])
+			return
+	if hunt_target_hp < 0.0 or hunt_target_hp > wmax:
+		_hunt_set_status("目标血太离谱：%s 最大血量 %.1f，得填 0~%.1f" % [hunt_winner, wmax, wmax])
+		return
+	if hunt_tol > wmax:
+		_hunt_set_status("误差太大（最多 %.1f），不然每一局都算中" % wmax)
+		return
+	hunt_results.clear()
+	_hunt_fill_results()
+	if _lineup_stash.is_empty():
+		_lineup_stash = balls.duplicate()
+	hunt_prev_embed = embed_mode
+	hunt_prev_time_limit = time_limit
+	embed_mode = true
+	time_limit = 0.0
+	set_physics_process(false)
+	hunt_tries = 0
+	hunt_seed = int(randi() % 900000) + 1
+	hunt_running = true
+	hunt_paused = false
+	_hunt_begin_seed()
+	_update_hunt_btn()
+	_hunt_set_status("正在搜索……（画面下的对局是模拟，不会进记录）")
+
+
+func _hunt_abort() -> void:
+	hunt_running = false
+	_hunt_release_children()
+	embed_mode = hunt_prev_embed
+	time_limit = hunt_prev_time_limit
+	set_physics_process(true)
+	stop_all_audio()
+	_update_hunt_btn()
+
+
+# 「暂停」：原地停手 —— 不重建页面、不动结果行，按钮原地变「继续搜索」
+func _hunt_pause() -> void:
+	if not hunt_running:
+		return
+	_hunt_abort()
+	state = "setup"
+	hunt_paused = true
+	hunt_btn_lock = Time.get_ticks_msec() + 350     # 防手滑连点：刚暂停那一下点不回来
+	_update_hunt_btn()
+	_hunt_set_status("已暂停：试了 %d 个种子，找到 %d 局（点结果直接开打，再点按钮接着搜）" % [
+		hunt_tries, hunt_results.size()])
+
+
+# 继续：接着搜索，结果一条都不清
+func _hunt_resume() -> void:
+	if hunt_running:
+		return
+	embed_mode = true
+	time_limit = 0.0
+	rec_on = false
+	set_physics_process(false)
+	hunt_frames = 0
+	hunt_running = true
+	hunt_paused = false
+	_hunt_begin_seed()
+	_update_hunt_btn()
+	_hunt_set_status("继续搜索……（画面下的对局是模拟，不会进记录）")
+
+
+func _hunt_toggle() -> void:
+	if Time.get_ticks_msec() < hunt_btn_lock:
+		return
+	if hunt_running:
+		_hunt_pause()
+	elif hunt_paused:
+		_hunt_resume()
+	else:
+		_hunt_start_search()
+
+
+func _hunt_leave() -> void:
+	if hunt_running:
+		_hunt_abort()
+	hunt_paused = false
+	_open_setup()
+
+
+# 点结果行 → 用这条码直接开打（跟 _play_record 同一条路）
+func _hunt_play(code: String) -> void:
+	if code == "":
+		return
+	if hunt_running:
+		_hunt_abort()
+	hunt_paused = false
+	_parse_seed_code(code)
+	_open_setup()
+	if seed_input != null and is_instance_valid(seed_input):
+		seed_input.text = code
+	if state == "setup":
+		start_battle()
+
+
+func _hunt_toggle_ball(nm: String) -> void:
+	if hunt_running:
+		return
+	if hunt_balls.has(nm):
+		hunt_balls.erase(nm)
+		if hunt_winner == nm:
+			hunt_winner = ""
+	else:
+		hunt_balls.append(nm)
+	_hunt_fill_balls()
+	_hunt_fill_winners()
+
+
+func _hunt_pick_winner(nm: String) -> void:
+	if hunt_running:
+		return
+	hunt_winner = nm
+	_hunt_fill_winners()
+
+
+func _hunt_chip(text: String, on: bool, cb: Callable) -> Button:
+	var b := _ghost_btn(("● " if on else "○ ") + text, 20)
+	b.custom_minimum_size = Vector2(0, 56)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if on:
+		b.add_theme_color_override("font_color", UIS.T1)
+		b.add_theme_color_override("font_pressed_color", UIS.T1)
+		var sb: StyleBoxFlat = _field_style(UIS.BG_INSET, Color("#ffffff", 0.38))
+		b.add_theme_stylebox_override("normal", sb)
+		b.add_theme_stylebox_override("hover", sb)
+	b.pressed.connect(cb)
+	return b
+
+
+func _hunt_fill_balls() -> void:
+	if hunt_ball_box == null or not is_instance_valid(hunt_ball_box):
+		return
+	for c in hunt_ball_box.get_children():
+		hunt_ball_box.remove_child(c)
+		c.queue_free()
+	for nm in _ball_pool_names():
+		var s := str(nm)
+		hunt_ball_box.add_child(_hunt_chip(s, hunt_balls.has(s),
+			func() -> void: _hunt_toggle_ball(s)))
+
+
+func _hunt_fill_winners() -> void:
+	if hunt_win_box == null or not is_instance_valid(hunt_win_box):
+		return
+	for c in hunt_win_box.get_children():
+		hunt_win_box.remove_child(c)
+		c.queue_free()
+	if hunt_balls.is_empty():
+		hunt_win_box.add_child(_label("（先在上面选球）", 20, UIS.T4))
+		return
+	for nm in hunt_balls:
+		var s := str(nm)
+		hunt_win_box.add_child(_hunt_chip(s, hunt_winner == s,
+			func() -> void: _hunt_pick_winner(s)))
+
+
+func _hunt_fill_results() -> void:
+	if hunt_result_box == null or not is_instance_valid(hunt_result_box):
+		return
+	for c in hunt_result_box.get_children():
+		hunt_result_box.remove_child(c)
+		c.queue_free()
+	if hunt_results.is_empty():
+		return
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", 8)
+	hunt_result_box.add_child(hrow)
+	var h := _label("找到 %d 局（点一行直接开打，右边按钮复制对局码）：" % hunt_results.size(), 22, UIS.T2)
+	h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hrow.add_child(h)
+	var cp_all := _ghost_btn("复制全部", 20)
+	cp_all.custom_minimum_size = Vector2(150, 52)
+	cp_all.pressed.connect(_hunt_copy_all)
+	hrow.add_child(cp_all)
+	for i in range(hunt_results.size() - 1, -1, -1):
+		var it: Dictionary = hunt_results[i]
+		hunt_result_box.add_child(_hunt_row(it))
+
+
+func _hunt_row(it: Dictionary) -> Control:
+	var code := str(it.get("code", ""))
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 8)
+
+	var b := Button.new()
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(0, 104)
+	b.add_theme_font_override("font", font)
+	b.add_theme_font_size_override("font_size", 21)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, _field_style(UIS.BG_INSET))
+	b.text = "种子 %d　·　剩余血 %.1f　·　用时 %.1f 秒\n对局码：%s" % [
+		int(it.get("seed", 0)), float(it.get("hp", 0.0)),
+		float(it.get("time", 0.0)), code]
+	if it.has("diff"):
+		var dv: float = float(it.get("diff", 0.0))
+		b.text += "\n最大血量差 %.1f（%s）" % [dv, "胜者领先" if dv >= 0.0 else "败者领先"]
+	b.tooltip_text = "点一下直接用这条码开打"
+	b.pressed.connect(func() -> void: _hunt_play(code))
+	row.add_child(b)
+
+	var cp := _ghost_btn("复制", 22)
+	cp.custom_minimum_size = Vector2(120, 104)
+	cp.tooltip_text = "复制这条对局码（纯数字，含名单）"
+	cp.pressed.connect(func() -> void: _hunt_copy(code))
+	row.add_child(cp)
+	return row
+
+
+func _hunt_copy(text: String) -> void:
+	if text == "":
+		return
+	hunt_last_copied = text
+	DisplayServer.clipboard_set(text)
+	_hunt_set_status("已复制到剪贴板：%s" % text)
+
+
+func _hunt_copy_all() -> void:
+	var out: Array = []
+	for r in hunt_results:
+		out.append(str(r.get("code", "")))
+	if out.is_empty():
+		return
+	var txt: String = "\n".join(out)
+	hunt_last_copied = txt
+	DisplayServer.clipboard_set(txt)
+	_hunt_set_status("已复制全部 %d 条对局码到剪贴板" % out.size())
+
+
+func _hunt_diff_txt() -> String:
+	if is_equal_approx(hunt_diff, roundf(hunt_diff)):
+		return str(int(roundf(hunt_diff)))
+	return str(hunt_diff)
+
+
+# 复选按钮重涂：选中照抄 _hunt_chip 的「实底」画法，取消恢复 _ghost_btn 原样
+func _hunt_paint_diff_btn() -> void:
+	if hunt_diff_btn == null or not is_instance_valid(hunt_diff_btn):
+		return
+	var b: Button = hunt_diff_btn
+	b.text = ("● " if hunt_diff_on else "○ ") + "双方最大血量差（全程最大领先；正胜者 / 负败者）"
+	b.tooltip_text = "整局过程中双方血量差的最大值：正数 = 胜者曾领先这么多血；负数 = 败者曾领先这么多血。填 -70 就是败者曾领先至少 70 血、最后胜者反杀"
+	if hunt_diff_on:
+		b.add_theme_color_override("font_color", UIS.T1)
+		b.add_theme_color_override("font_hover_color", UIS.T1)
+		b.add_theme_color_override("font_pressed_color", UIS.T1)
+		var sb: StyleBoxFlat = _field_style(UIS.BG_INSET, Color("#ffffff", 0.38))
+		b.add_theme_stylebox_override("normal", sb)
+		b.add_theme_stylebox_override("hover", sb)
+	else:
+		b.add_theme_color_override("font_color", UIS.T2)
+		b.add_theme_color_override("font_hover_color", UIS.T1)
+		b.add_theme_color_override("font_pressed_color", UIS.T2)
+		b.add_theme_stylebox_override("normal", UIS.btn_ghost())
+		b.add_theme_stylebox_override("hover", UIS.btn_ghost_hover())
+
+
+# 没勾选时数值框置灰不可改：勾了才参与搜索
+func _hunt_sync_diff_enabled() -> void:
+	if hunt_diff_edit != null and is_instance_valid(hunt_diff_edit):
+		hunt_diff_edit.editable = hunt_diff_on
+		hunt_diff_edit.modulate.a = 1.0 if hunt_diff_on else 0.45
+
+
+func _hunt_toggle_diff() -> void:
+	if hunt_running:
+		return
+	hunt_diff_on = not hunt_diff_on
+	_hunt_paint_diff_btn()
+	_hunt_sync_diff_enabled()
+
+
+func _hunt_edit(txt: String) -> LineEdit:
+	var e := LineEdit.new()
+	e.text = txt
+	e.custom_minimum_size = Vector2(0, 56)
+	e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	e.add_theme_font_override("font", font)
+	e.add_theme_font_size_override("font_size", 22)
+	e.add_theme_stylebox_override("normal", _field_style(UIS.BG_INSET))
+	e.add_theme_stylebox_override("focus", _field_style(UIS.BG_INSET))
+	return e
+
+
+func _hunt_set_status(t: String) -> void:
+	if hunt_status != null and is_instance_valid(hunt_status):
+		hunt_status.text = t
+
+
+func _hunt_refresh_status() -> void:
+	var now: int = Time.get_ticks_msec()
+	if now - hunt_ui_ms < 200:
+		return
+	hunt_ui_ms = now
+	if hunt_status != null and is_instance_valid(hunt_status) and hunt_running:
+		hunt_status.text = "已试 %d 个种子（当前 %d）· 找到 %d 局" % [
+			hunt_tries, hunt_seed, hunt_results.size()]
+
+
+func _update_hunt_btn() -> void:
+	if hunt_start_btn != null and is_instance_valid(hunt_start_btn):
+		if hunt_running:
+			hunt_start_btn.text = "暂停搜索"
+		elif hunt_paused:
+			hunt_start_btn.text = "继续搜索"
+		else:
+			hunt_start_btn.text = "开始搜索"
+
+
+func _open_hunt() -> void:
+	if hunt_running:
+		_hunt_abort()
+	stop_all_audio()
+	state = "setup"
+	floats.clear()
+	_close_result()
+	_remove_exit_btn()
+	_new_ui()
+	_expand_ui(false)
+
+	# 默认勾上当前上场的那几颗（只认球库里有的）
+	var pool: Array = _ball_pool_names()
+	if hunt_balls.is_empty():
+		for b in players():
+			var nm0 := str(b.display_name)
+			if nm0 in pool and not (nm0 in hunt_balls):
+				hunt_balls.append(nm0)
+		if hunt_balls.size() > 4:
+			hunt_balls = hunt_balls.slice(0, 4)
+
+	var margin := _page_margin(56)
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 14)
+	margin.add_child(root)
+
+	# ── 顶栏
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 20)
+	root.add_child(head)
+	var back := _ghost_btn("‹ 返回", 30)
+	back.custom_minimum_size = Vector2(210, 84)
+	back.pressed.connect(_hunt_leave)
+	head.add_child(back)
+	head.add_child(_label("做局搜索", 40, UIS.T1))
+	var hsp := Control.new()
+	hsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(hsp)
+	var tip := _label("找一个种子，让它打出你要的结果", 22, UIS.T3)
+	tip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.add_child(tip)
+
+	root.add_child(_line())
+
+	var scroll := _register_scroll(ScrollContainer.new())
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(scroll)
+
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 12)
+	scroll.add_child(body)
+
+	# ① 参赛球
+	var h1 := _label("① 选参赛球（至少 2 颗，点一下切换）", 24, UIS.T2)
+	h1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	h1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(h1)
+	hunt_ball_box = GridContainer.new()
+	hunt_ball_box.columns = 4
+	hunt_ball_box.add_theme_constant_override("h_separation", 8)
+	hunt_ball_box.add_theme_constant_override("v_separation", 8)
+	hunt_ball_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(hunt_ball_box)
+
+	# ② 指定胜利者
+	var h2 := _label("② 指定胜利者（点一颗参赛球）", 24, UIS.T2)
+	h2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	h2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(h2)
+	hunt_win_box = GridContainer.new()
+	hunt_win_box.columns = 4
+	hunt_win_box.add_theme_constant_override("h_separation", 8)
+	hunt_win_box.add_theme_constant_override("v_separation", 8)
+	hunt_win_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(hunt_win_box)
+
+	# ③ 数值（不限时：一直打到分出生死为止，只看谁先把谁打死）
+	var h3 := _label("③ 要求：赢家剩余血量 / 允许误差", 24, UIS.T2)
+	h3.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	h3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(h3)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	body.add_child(row)
+	row.add_child(_label("目标血", 22, UIS.T3))
+	hunt_target_edit = _hunt_edit("%.1f" % hunt_target_hp)
+	row.add_child(hunt_target_edit)
+	row.add_child(_label("±", 22, UIS.T3))
+	hunt_tol_edit = _hunt_edit("%.1f" % hunt_tol)
+	row.add_child(hunt_tol_edit)
+
+	# ③-b 双方最大血量差（勾选才生效 → 多一条搜索条件，2026-12-16）
+	var row_d := HBoxContainer.new()
+	row_d.add_theme_constant_override("separation", 10)
+	body.add_child(row_d)
+	hunt_diff_btn = _ghost_btn("", 20)
+	hunt_diff_btn.custom_minimum_size = Vector2(0, 56)
+	hunt_diff_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hunt_diff_btn.pressed.connect(_hunt_toggle_diff)
+	row_d.add_child(hunt_diff_btn)
+	_hunt_paint_diff_btn()
+	hunt_diff_edit = _hunt_edit(_hunt_diff_txt())
+	hunt_diff_edit.size_flags_horizontal = Control.SIZE_SHRINK_END
+	hunt_diff_edit.custom_minimum_size = Vector2(170, 56)
+	row_d.add_child(hunt_diff_edit)
+	_hunt_sync_diff_enabled()
+
+	# ④ 开始/停止 + 状态
+	hunt_start_btn = _solid_btn("开始搜索", 28)
+	hunt_start_btn.custom_minimum_size = Vector2(0, 76)
+	hunt_start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hunt_start_btn.pressed.connect(_hunt_toggle)
+	body.add_child(hunt_start_btn)
+	_update_hunt_btn()
+
+	hunt_status = _label("选好球、点好胜利者，填上血量后点开始", 22, UIS.T3)
+	hunt_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hunt_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(hunt_status)
+
+	hunt_result_box = VBoxContainer.new()
+	hunt_result_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hunt_result_box.add_theme_constant_override("separation", 10)
+	body.add_child(hunt_result_box)
+
+	_hunt_fill_balls()
+	_hunt_fill_winners()
+	_hunt_fill_results()
+
+
+func _open_records() -> void:
+	state = "setup"
+	floats.clear()
+	_close_result()
+	_new_ui()
+	_expand_ui(false)
+
+	var margin := _page_margin(56)
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 18)
+	margin.add_child(root)
+
+	# ── 顶栏
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 20)
+	root.add_child(head)
+
+	var back := _ghost_btn("‹ 返回", 30)
+	back.custom_minimum_size = Vector2(210, 84)
+	back.pressed.connect(_open_setup)
+	head.add_child(back)
+
+	head.add_child(_label("对局记录", 40, UIS.T1))
+
+	var hsp := Control.new()
+	hsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(hsp)
+
+	var cnt := _label("最近 %d 场 · 点一行直接重开" % match_history.size(), 22, UIS.T3)
+	cnt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.add_child(cnt)
+
+	root.add_child(_line())
+
+	var scroll := _register_scroll(ScrollContainer.new())
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(scroll)
+
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 10)
+	scroll.add_child(list)
+
+	if match_history.is_empty():
+		list.add_child(_label("还没有记录。打一局，回来就有了。", 26, UIS.T3))
+		return
+
+	# 最新在最上面
+	for i in range(match_history.size() - 1, -1, -1):
+		var rec = match_history[i]
+		if typeof(rec) == TYPE_DICTIONARY:
+			list.add_child(_rec_row(rec))
+
+
+func _rec_row(rec: Dictionary) -> Control:
+	var b := Button.new()
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(0, 124)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_font_override("font", font)
+	b.add_theme_font_size_override("font_size", 22)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, _field_style(UIS.BG_INSET))
+
+	# 第一行：时间 · 胜方 · 种子
+	var t := str(rec.get("time", "")).replace("T", " ")
+	if t.length() > 16:
+		t = t.substr(0, 16)
+	var w := str(rec.get("winner", ""))
+	var line1 := "%s　·　%s　·　种子 %d" % [t, (w + " 胜") if w != "" else "同归于尽",
+		int(rec.get("seed", 0))]
+
+	# 第二行起：每颗球 + 胜/负 + Rating
+	#   ⚠ Button 不会自动换行，一行塞 6 颗球就顶出边界 —— 手动每 4 个断一行
+	var bits: Array = []
+	var pl = rec.get("players", [])
+	if typeof(pl) == TYPE_ARRAY:
+		for p in pl:
+			if typeof(p) != TYPE_DICTIONARY:
+				continue
+			var mk := "胜" if bool(p.get("win", false)) else "负"
+			bits.append("%s %s %.2f" % [str(p.get("name", "?")), mk,
+				float(p.get("rating", 0.0))])
+	var lines: Array = [line1]
+	if bits.is_empty():
+		lines.append("—")
+	else:
+		var i := 0
+		while i < bits.size():
+			lines.append("　".join(bits.slice(i, mini(i + 4, bits.size()))))
+			i += 4
+
+	b.text = "\n".join(lines)
+	b.custom_minimum_size = Vector2(0, 52 + 38 * lines.size())
+	var code := str(rec.get("code", ""))
+	b.tooltip_text = code if code != "" else "%d" % int(rec.get("seed", 0))
+	b.pressed.connect(func() -> void: _play_record(rec))
+	return b
+
+
+# 点记录 → 直接开一局（名单也跟着那条走，不用先手动换上场名单）
+func _play_record(rec: Dictionary) -> void:
+	var code := str(rec.get("code", "")).strip_edges()
+	if code == "":
+		# 老记录只有种子：只能按当前名单重开
+		var sd: int = int(rec.get("seed", 0))
+		code = ("%d" % sd) if sd > 0 else ""
+	_parse_seed_code(code)
+	_open_setup()
+	if seed_input != null and code != "":
+		seed_input.text = code      # 让用户看到刚才用的是哪个码
+	if state == "setup":
+		start_battle()
 
 
 func _bounce_walls(b) -> void:
@@ -4231,6 +5828,9 @@ func _bounce_walls(b) -> void:
 
 	var speed: float = b.vel.length()
 
+	# 撞墙轻响（纯反馈）：太慢不响，限频 70ms 防贴墙连响
+	if speed >= 130.0:
+		sfx_auto("ball_wall_a", -14.0, 0.10, 70)
 	b.on_wall_hit(axis)
 
 	# ⚠ 定向这一步必须在 on_wall_hit 【之后】做，而且两边都得照顾到。
@@ -4413,6 +6013,9 @@ func _continue_rear_round(chaser, lead, toward: Vector2, surface_gap: float) -> 
 func _collide(a, b, fixed_speed: Dictionary = {}) -> void:
 	if not a.alive or not b.alive:
 		return
+	# 被雪球卷在体内的球不参与任何碰撞：不碰撞伤害、不互相顶开、也不刷接触回调
+	if a.captured_by != null or b.captured_by != null:
+		return
 
 	var d_vec: Vector2 = b.pos - a.pos
 	var d: float = d_vec.length()
@@ -4460,6 +6063,9 @@ func _collide(a, b, fixed_speed: Dictionary = {}) -> void:
 		return
 
 	var blocked := _separate_bodies(a, b, n, d, min_d, anchor_a, anchor_b)
+	# 球互撞轻响（纯反馈）：相对速度够快才响，限频 60ms
+	if (a.vel - b.vel).length() > 170.0:
+		sfx_auto("ball_bump_a", -17.0, 0.12, 60)
 
 	# ── 速度解算
 	var sep: float = (b.vel - a.vel).dot(n)
@@ -4716,6 +6322,15 @@ func damage(target, amount: float, source = null, kind := "") -> bool:
 	if source != null and source != target and source.is_friendly(target):
 		return false
 
+	# ── 免伤穿透（钢铁侠球被动，见 ball_base.damage_pierce()）：只认【进攻方 source】的值。
+	#   0 = 不穿（默认，别的球行为一点不变）；0.2 = 穿 20%。
+	#   口径：
+	#     · 比例减伤（damage_mult < 1）：有效免伤 = (1-mult)×(1-pierce) → 50% 免伤只算 40%
+	#     · 无敌 / 整份档掉（armor_absorb 返回 0、damage_cap 归零）：按 100% 免伤对待 → 只吃 pierce 那一份
+	var pierce: float = 0.0
+	if source != null and source != target and source.has_method("damage_pierce"):
+		pierce = clampf(source.damage_pierce(), 0.0, 1.0)
+
 	# ── 输出端加伤（班尼球的阵法）：只放大进攻方，跟防守方的减伤各算各的。
 	#   放在这里是有讲究的——要在 raw 之前乘，这样对方的等效抗伤记的也是
 	#   「加了成之后本该打多少」，口径才对得上
@@ -4760,27 +6375,61 @@ func damage(target, amount: float, source = null, kind := "") -> bool:
 	#   ⚠ 口径跟普通抗伤完全一致：按「挨打前还剩多少血」封顶，不搞两套标准。
 	#   返回 false —— 没扣到血，所以各球的「这一发有没有打到人」照样是打空了
 	if target.immune_now():
-		target.dmg_absorbed = _q(target.dmg_absorbed + minf(amount, target.hp))
-		return false
+		if pierce <= 0.0:
+			target.dmg_absorbed = _q(target.dmg_absorbed + minf(amount, target.hp))
+			return false
+		# 穿透：无敌按 100% 免伤对待，穿掉 pierce 那一份照常扣血
+		amount = _q(amount * pierce)
+		if amount <= 0.0:
+			target.dmg_absorbed = _q(target.dmg_absorbed + minf(amount, target.hp))
+			return false
 
 	# 减伤【之前】本该打的数。等效抗伤按它算
 	var raw: float = amount
+
+	# ── 铠甲（重装球）：概率整份免掉 / 小伤害直接忽视 / 其余硬减一档。
+	#   放在 raw 之后（等效抗伤仍按「本该打多少」记）、减伤之前（跟比例减伤各算各的）。
+	#   没实现的球 has_method 为 false，这里一个像素都不影响
+	if target.has_method("armor_absorb"):
+		var armored: float = target.armor_absorb(amount)
+		if armored <= 0.0:
+			if pierce <= 0.0:
+				# 整份被甲吃了：按挨打前的血量封顶记抗伤，这一发算打空
+				target.dmg_absorbed = _q(target.dmg_absorbed + minf(raw, target.hp))
+				return false
+			# 穿透：整份挡掉按 100% 免伤对待，只吃 pierce 那一份
+			amount = _q(raw * pierce)
+			if amount <= 0.0:
+				target.dmg_absorbed = _q(target.dmg_absorbed + minf(raw, target.hp))
+				return false
+		else:
+			amount = armored
 
 	# ── 挨打额度（光之女皇球开太阳舞时：整段演出最多吃 10 点）。
 	#   放在减伤【之前】：额度按「本该打多少」扣，后面的减伤再在这上面打折。
 	#   有额度的球自己实现 damage_cap()，默认实现原样放行 —— 别的球一行都不用改。
 	if target.has_method("damage_cap"):
+		var cap_in: float = amount
 		var capped: float = target.damage_cap(amount)
 		if capped < amount:
 			amount = maxf(capped, 0.0)
 			# 整份挡掉：等效抗伤照记（跟无敌期挨打一个口径），这一发算打空
 			if amount <= 0.0:
-				target.dmg_absorbed = _q(target.dmg_absorbed + minf(raw, target.hp))
-				return false
+				if pierce <= 0.0:
+					target.dmg_absorbed = _q(target.dmg_absorbed + minf(raw, target.hp))
+					return false
+				# 穿透：额度归零按 100% 免伤对待，只吃 pierce 那一份
+				amount = _q(cap_in * pierce)
+				if amount <= 0.0:
+					target.dmg_absorbed = _q(target.dmg_absorbed + minf(raw, target.hp))
+					return false
 
 	# 减伤打折（钢卷会随对局时间越来越抗揍）
 	var mult: float = target.damage_mult()
 	if mult < 1.0:
+		if pierce > 0.0:
+			# 有效免伤 = (1 - mult) × (1 - pierce)
+			mult = 1.0 - (1.0 - clampf(mult, 0.0, 1.0)) * (1.0 - pierce)
 		amount = _q(amount * clampf(mult, 0.0, 1.0))
 		# 打折后别被四舍五入抹成 0。⚠ 兜底值跟着精度走：
 		# 还是 0.1 的话，连击衰减削到 0.1 档的那一下又会被整份抬回去，
@@ -4812,6 +6461,13 @@ func damage(target, amount: float, source = null, kind := "") -> bool:
 		hp_floor = maxf(target.hp_floor(), 0.0)
 	target.hp = _q(maxf(hp_floor, maxf(0.0, target.hp - amount)))
 	target.flash = 1.0
+	# 受击音效（纯反馈）：小伤害=轻命中，大伤害=重击；DOT 跳伤不响（否则铺底会糊成一片）
+	if kind != "dot":
+		var _sd: float = hp_before - target.hp
+		if _sd >= 9.0:
+			sfx_pick(["hit_heavy_a", "hit_heavy_b"], -4.0, 0.04, 55)
+		elif _sd > 0.0:
+			sfx_pick(["hit_light_a", "hit_light_b", "hit_light_c"], -7.0, 0.08, 55)
 
 	# ── 持续伤害（灼烧 / 火路 / 奇点磨血）不参与残影血条。
 	#   用户 2026-11-15：「持续伤害，如现在的灼烧，不影响结算残影血条，
@@ -4831,20 +6487,8 @@ func damage(target, amount: float, source = null, kind := "") -> bool:
 	if target.has_method("on_damage_taken"):
 		target.on_damage_taken(amount, source)
 
-	floats.append({
-		"pos": target.pos + Vector2(rng.randf_range(-80, 80), -target.radius - 6 + rng.randf_range(-44, 44)),
-		"text": "-" + _fmt_hp(amount),
-		"life": 0.9,
-		"max": 0.9,
-		# 每个飘字自己飘自己的：水平漂移、上浮快慢、字号都随机一点，
-		# 一次吃好几颗子弹的时候就是散开的一把红字，而不是压在同一个点上
-		"vx": rng.randf_range(-92, 92),
-		"rise": rng.randf_range(56, 168),
-		# ⚠ 字号只能取 FLOAT_SIZES 那几档（差 4px 肉眼看不出来），
-		#   原来 int(randf_range(30, 50)) 会出 21 种字号，动态字体图集会被
-		#   反复撑大重传 —— 每一档都是实打实的掉帧（见 FLOAT_SIZES 的注释）
-		"size": float_size(),
-	})
+	# 伤害飘字：≥0.1 照常一下一个；<0.1 的碎伤害攒到 0.1 才冒（见 _dmg_float_push）
+	_dmg_float_push(target, amount)
 
 	if target.hp <= 0.0:
 		# ⚠ 亡语接管：大圣这类球在这一下拦住自己的死亡 ——
@@ -4873,6 +6517,8 @@ func _finish_death(b, source) -> void:
 		if m != null and m.has_method("on_minion_died"):
 			m.on_minion_died(b, source)
 		return
+	# 阵亡音效（纯反馈）：专属阵亡曲照旧播，这个只是通用的那一下
+	sfx_pick(["ball_death_a", "ball_death_b"], -2.0, 0.03, 40)
 	# 死亡顺位：本局第几个倒下的。活到最后的没有这一步，靠 alive 判断
 	b.death_order = death_count + 1
 	death_count += 1
@@ -5037,6 +6683,7 @@ func _draw() -> void:
 
 	# ⚠ 必须在世界变换还原【之后】再画：署名用的是屏幕坐标，早一行就会被缩放带偏
 	_draw_credit()
+	_draw_side_bars()
 
 	if wide:
 		_draw_hud()
@@ -5075,6 +6722,64 @@ func _draw_credit() -> void:
 		Color(0.88, 0.83, 0.64, 0.66))
 
 
+# 一侧的血条颜色：队伍用队色，散人用球自己的颜色（跟右侧球卡顶条同一口径）
+func _side_color(s) -> Color:
+	if _is_team_side(s):
+		return team_color(int(s))
+	if s != null:
+		return s.color
+	return Color("#6b6b75")
+
+
+# 场地正下方的一对「双方血条」（2026-12-15 用户要求）：
+#   实心 = 剩余血量，空心 = 已损失；不带任何文字 / 数字 / 刻度
+#   · 左条贴场地左边（从右往左掉血），右条贴场地右边（从左往右掉血），镜像对称
+#   · 场上恰好两方（两队 / 两颗散人）才画；三方以上不画，免得张冠李戴
+#   · 屏幕坐标绘制（已还原世界变换），粗细随场地大小等比缩放
+func _draw_side_bars() -> void:
+	var sides: Array = []
+	for b in players():
+		var key = b.team if b.team != 0 else b
+		if not sides.has(key):
+			sides.append(key)
+	if sides.size() != 2:
+		return
+	var side_px: float = arena_screen.size.x
+	var k: float = side_px / 820.0
+	var h: float = clampf(round(SIDE_BAR_H * k), 8.0, 30.0)
+	var gap: float = clampf(round(SIDE_BAR_GAP * k), 6.0, 22.0)
+	var frame_ext: float = side_px * (WALL_RATIO + WALL_SHADOW_RATIO)
+	var mid_gap: float = clampf(round(28.0 * k), 10.0, 40.0)
+	var bw: float = floor((side_px - mid_gap) * 0.5)
+	var y: float = floor(arena_screen.end.y + frame_ext + gap)
+	for i in 2:
+		var s = sides[i]
+		var x: float = arena_screen.position.x if i == 0 else arena_screen.end.x - bw
+		_draw_side_bar(Rect2(x, y, bw, h), _side_ratio(s), _side_color(s), i == 1)
+
+
+# 单条血条：深色空槽 + 亮色实心 + 顶缘高光 / 底缘压暗 + 血量尽头 2px 亮帽 + 最后压一圈细描边
+func _draw_side_bar(rc: Rect2, ratio: float, col: Color, from_right: bool) -> void:
+	# 空槽（已损失）
+	draw_rect(rc, Color(0.045, 0.065, 0.085, 0.90))
+	draw_rect(Rect2(rc.position, Vector2(rc.size.x, 1.0)), Color(0.0, 0.0, 0.0, 0.45))
+	# 实心（剩余血量）
+	var r: float = clampf(ratio, 0.0, 1.0)
+	if r > 0.0:
+		var fw: float = rc.size.x if r >= 1.0 else maxf(1.0, floor(rc.size.x * r))
+		var fx: float = rc.end.x - fw if from_right else rc.position.x
+		var fr := Rect2(fx, rc.position.y, fw, rc.size.y)
+		draw_rect(fr, col)
+		draw_rect(Rect2(fr.position, Vector2(fw, 1.0)), Color(1, 1, 1, 0.24))
+		draw_rect(Rect2(fr.position.x, fr.end.y - 1.0, fw, 1.0), Color(0, 0, 0, 0.22))
+		# 血量尽头的亮帽：2px，扫一眼就知道现在剩到哪儿
+		var cap_w: float = minf(fw, 2.0)
+		var cap_x: float = fr.position.x if from_right else fr.end.x - cap_w
+		draw_rect(Rect2(cap_x, fr.position.y, cap_w, fr.size.y), col.lightened(0.50))
+	# 描边最后画：压住实心边沿，一圈细线才不断
+	draw_rect(rc, Color(1.0, 1.0, 1.0, 0.12), false, 1.0)
+
+
 # 世界坐标（设计尺寸）下的一切
 # 整个球场的世界变换。
 # draw_set_transform 是「改画布状态」，不是「压栈」——球的绘制代码里只要动过它
@@ -5109,6 +6814,12 @@ const ARENA_RIM := Color("#b9e1ff")       # 内壁亮边
 const WALL_RATIO := 26.0 / 820.0
 const WALL_SHADOW_RATIO := 26.0 / 820.0
 const WALL_CORNER_RATIO := 30.0 / 820.0
+
+# 场地正下方「双方血条」（2026-12-15 用户要求）：粗细 / 与场地外框的间距
+#   ⚠ 都按 820 场地边长设计的像素，换场地大小等比缩放（见 _draw_side_bars）
+#   2026-12-17 用户要求「血条宽一些」：12 → 20（上界 clamp 跟着放宽到 30）
+const SIDE_BAR_H := 20.0
+const SIDE_BAR_GAP := 14.0
 
 var _floor_tex: Texture2D = null
 var _wall_tex: Texture2D = null
@@ -5373,22 +7084,7 @@ func _draw_arena() -> void:
 			Vector2(px - sx * 22.0 * u, py),
 			Vector2(px, py - sy * 22.0 * u)]), Color(0.47, 0.73, 1.0, 0.12))
 
-	# ⑥ 内壁刻度尺：沿四边等分，每 6 根一根长的
-	var seg: float = s / 18.0
-	var ruler := PackedVector2Array()
-	for i in range(1, 18):
-		var len: float = (15.0 * u) if i % 6 == 0 else (7.0 * u)
-		var gx: float = org.x + seg * float(i)
-		ruler.push_back(Vector2(gx, org.y))
-		ruler.push_back(Vector2(gx, org.y + len))
-		ruler.push_back(Vector2(gx, ARENA.end.y))
-		ruler.push_back(Vector2(gx, ARENA.end.y - len))
-		var gy: float = org.y + seg * float(i)
-		ruler.push_back(Vector2(org.x, gy))
-		ruler.push_back(Vector2(org.x + len, gy))
-		ruler.push_back(Vector2(ARENA.end.x, gy))
-		ruler.push_back(Vector2(ARENA.end.x - len, gy))
-	draw_multiline(ruler, Color(0.55, 0.78, 1.0, 0.34), 1.1 * u)
+	# ⑥ 内壁刻度尺（2026-12-15 用户：「把像尺子的刻度一样的给删了」→ 整块删除，不留）
 
 	# ⑦ 四角角标：L 形亮角 + 内侧小方点
 	var m2: float = 30.0 * u
@@ -5432,16 +7128,22 @@ func _draw_world() -> void:
 	for b in balls:
 		if not b.alive:
 			continue
+		if b.captured_by != null:
+			continue   # 被雪球卷住：本体不在这画，雪球在自己图层里画它的虚像（雪球盖在上面）
 		if dbg_mute & MUTE_BODY:
 			continue
 		if b.has_custom_body() or mimic.forms.has(b):
 			continue
 		var r: float = b.radius
-		draw_circle(b.pos, r, b.color)
-		draw_arc(b.pos, r - 1.5, 0.0, TAU, 48, Color(0, 0, 0, 0.28), 3.0)
-		draw_circle(b.pos + Vector2(-r * 0.32, -r * 0.34), r * 0.3, Color(1, 1, 1, 0.10))
+		# 个别球可给「只偏绘制、不动 pos」的偏移（如钢铁侠球蓄满 100 时震一下；没这方法的球完全不受影响）
+		var bp_body: Vector2 = b.pos
+		if b.has_method("body_draw_offset"):
+			bp_body += b.body_draw_offset()
+		draw_circle(bp_body, r, b.color)
+		draw_arc(bp_body, r - 1.5, 0.0, TAU, 48, Color(0, 0, 0, 0.28), 3.0)
+		draw_circle(bp_body + Vector2(-r * 0.32, -r * 0.34), r * 0.3, Color(1, 1, 1, 0.10))
 		if b.flash > 0.02:
-			draw_circle(b.pos, r, Color(1, 1, 1, b.flash * 0.3))
+			draw_circle(bp_body, r, Color(1, 1, 1, b.flash * 0.3))
 
 	if not (dbg_mute & MUTE_BODY):
 		for prop in contact_props:
@@ -5451,7 +7153,7 @@ func _draw_world() -> void:
 	# 没队伍的球（0）什么都不画，保持原来的样子。
 	# ⚠ 用 is_gone()：大圣亡语期间本体不画，光环/队徽也不能浮在空气上
 	for b in balls:
-		if b.is_gone() or b.team == 0:
+		if b.is_gone() or b.team == 0 or b.captured_by != null:
 			continue
 		if dbg_mute & MUTE_BODY:
 			continue
@@ -5496,6 +7198,8 @@ func _draw_world() -> void:
 	for b in balls:
 		if not b.alive:
 			continue
+		if b.captured_by != null:
+			continue   # 被卷的球不画自己的外观/部件（虚像由雪球的 draw_extra 画在雪球内部、雪球之下）
 		if dbg_mute & MUTE_EXTRA or mimic.forms.has(b):
 			continue
 		b.draw_extra(self, font)
@@ -5522,7 +7226,7 @@ func _draw_world() -> void:
 	#     队友是别的球的脚本，不可能在各自文件里各画一遍。
 	#   ⚠ 画在球体和队伍标记之后：护盾是最外面那一圈，但队伍标记更外。
 	for b in balls:
-		if b.is_gone() or not b.shield_up():
+		if b.is_gone() or not b.shield_up() or b.captured_by != null:
 			continue
 		if dbg_mute & MUTE_EXTRA:
 			continue
@@ -5531,7 +7235,7 @@ func _draw_world() -> void:
 
 	# 被音符波夹住的球：套一圈紫环，一眼看得出它被定在那儿了
 	for b in balls:
-		if b.is_gone() or b.stun_t <= 0.0:
+		if b.is_gone() or b.stun_t <= 0.0 or b.captured_by != null:
 			continue
 		if dbg_mute & MUTE_EXTRA:
 			continue
@@ -5546,7 +7250,7 @@ func _draw_world() -> void:
 	#   一圈占满了，再套一圈必然糊在一起（第一版放 r+7，直接被队环盖掉了）。
 	#   裂纹画在球面【内侧】，跟那些环都不打架，而且"壳裂了"这个语义更正
 	for b in balls:
-		if b.is_gone() or not b.is_brittle():
+		if b.is_gone() or not b.is_brittle() or b.captured_by != null:
 			continue
 		if dbg_mute & MUTE_EXTRA:
 			continue
@@ -5569,7 +7273,7 @@ func _draw_world() -> void:
 
 	# 冰霜：被冻住的裹一层冰壳，被叠了减速层的结一圈霜边 + 冰刺
 	for b in balls:
-		if b.is_gone():
+		if b.is_gone() or b.captured_by != null:
 			continue
 		if dbg_mute & MUTE_EXTRA:
 			continue
@@ -7110,6 +8814,14 @@ func _make_result_detail(b) -> void:
 func _show_result() -> void:
 	if result_ui:
 		return
+	# 战斗音到此为止（音符球的曲子、防空警报、循环铺底一律停），
+	# 但 keep_music=true 保住 _play_win_music() 刚起的获胜曲 / 阵亡曲
+	stop_all_audio(true)
+
+	# 通用结算短句：只在没有专属曲在放时才响（不抢曼巴曲风头）
+	if _music_player == null or not _music_player.playing:
+		if winner_side != null:
+			sfx_auto("result_win", -5.0, 0.0, 0)
 
 	result_ui = Control.new()
 	result_ui.position = origin
@@ -7119,23 +8831,28 @@ func _show_result() -> void:
 
 	_make_result_table()
 
-	# ── 种子码：每把结束都给一个，想重放就在名单页填同一个数
+	# ── 对局码：每把结束都给一个，想重放就在名单页填同一段
+	#   ⚠ 2026-12-14 起码里带名单（812345@音速球,石头球）：
+	#     别人机器上、或者你先换了上场名单，填进去照样能复现同一场
+	var code: String = _seed_code()
 	var seed_row := HBoxContainer.new()
 	seed_row.add_theme_constant_override("separation", 20)
 	seed_row.position = Vector2(VIEW_SIZE.x * 0.5 - 380, view_size.y - 330)
 	seed_row.custom_minimum_size = Vector2(760, 0)
 	result_ui.add_child(seed_row)
 
-	var seed_lab := _label("本局种子码：%d" % battle_seed, 30, Color("#d8f04a"))
+	var seed_lab := _label("对局码：%s" % (code if code != "" else "—"), 22, Color("#d8f04a"))
 	seed_lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	seed_lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	seed_lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	seed_lab.clip_text = false
 	seed_row.add_child(seed_lab)
 
-	var copy_btn := _ghost_btn("复制种子码", 24)
+	var copy_btn := _ghost_btn("复制对局码", 24)
 	copy_btn.custom_minimum_size = Vector2(220, 64)
 	copy_btn.pressed.connect(func() -> void:
-		DisplayServer.clipboard_set(str(battle_seed))
-		copy_btn.text = "已复制 %d" % battle_seed)
+		DisplayServer.clipboard_set(code)
+		copy_btn.text = "已复制")
 	seed_row.add_child(copy_btn)
 
 	var bar := HBoxContainer.new()

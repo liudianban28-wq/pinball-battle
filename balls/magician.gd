@@ -109,6 +109,8 @@ func update(dt: float) -> void:
 	tick_needles(self, dt)
 	if skill_blocked():
 		return
+	if captured_by != null:
+		return   # 被卷：暗丝已在 tick_needles 里续飞；不化形、不吐新暗丝
 	if world.state == "battle":
 		morph_left -= dt * rate_mult()
 		if morph_left <= 0.0:
@@ -130,6 +132,10 @@ func tick_needles(source, dt: float) -> void:
 		_threads.clear()
 		_muzzle = 0.0
 		# ⚠ 冷却不归零、也不写回满值 —— 冻结在原地（用户 2026-12-03）
+		return
+	if source.captured_by != null:
+		# 被卷：已经吐出去的暗丝照常飞完；不再吐新的（冷却冻结）
+		_tick_threads(dt, source)
 		return
 	_tick_threads(dt, source)
 	_cd = maxf(_cd - dt * source.rate_mult(), 0.0)

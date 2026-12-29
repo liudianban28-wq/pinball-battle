@@ -154,6 +154,10 @@ func update(dt: float) -> void:
 	# 被压制：自己手上的压制、三个小球一起停（两颗东皇互相压着时才走到这里）
 	if skill_blocked():
 		return
+	if captured_by != null:
+		# 被卷：已经压住人的定身照常维持；小球不再绕身扫人（贴身常驻攻击停手）
+		_tick_pin(dt)
+		return
 
 	# 轨道自转：动作频率跟着减速走（被冰霜叠层就转得慢），压制期间额外加速
 	_phase = fposmod(

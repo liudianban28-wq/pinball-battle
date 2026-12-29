@@ -20,6 +20,7 @@ const G_CHARGE := "蓄力"
 const G_ELBOW := "肘击"
 const G_PUSH := "击退"
 const G_LOOK := "外观"
+const G_SFX := "音效"
 
 # ── 素材插槽（外观由用户提供，丢文件进来就自动换，不用改代码）
 #   res://balls/art/mamba/body.png            球体（正方形、透明底，按碰撞圆缩放到直径）
@@ -35,6 +36,10 @@ const FX_TIME_PROC := 0.28   # 没有序列帧时，程序化冲击波持续多�
 
 var body_scale := 1.0        # 球体贴图多大：直径 = 碰撞圆直径 × 这个（超 1.2 玩家会误判大小）
 var fx_scale := 2.2          # 肘击特效多大：高度 = 碰撞圆直径 × 这个（素材是整只手臂）
+# ── 音效开关（2026-12-14 用户：有时候不想让他播）
+#   两个都是「专属曲」的闸门，只管曼巴自己的胜利/阵亡曲，别的音效一律不碰
+var win_music_on := true     # 赢下整局时播不播庆祝曲
+var death_music_on := true   # 阵亡时播不播阵亡曲
 var fx_rot := -40.0          # 特效素材的朝向修正（度）：素材里肘尖是朝右下约 40°，
                              # 这里转 -40 让它对准「往敌人那边」
 
@@ -160,6 +165,10 @@ func param_defs() -> Array:
 		{"key": "body_scale", "label": "球体贴图倍率", "type": "num", "min": 0.4, "max": 2.0, "step": 0.02, "group": G_LOOK},
 		{"key": "fx_scale", "label": "肘击特效倍率", "type": "num", "min": 0.3, "max": 5.0, "step": 0.05, "group": G_LOOK},
 		{"key": "fx_rot", "label": "肘击朝向修正（度）", "type": "num", "min": -180.0, "max": 180.0, "step": 2.0, "group": G_LOOK},
+
+		# 音效开关：有时候不想让他播（2026-12-14 用户要求）
+		{"key": "win_music_on", "label": "胜利音效（赢下整局时播）", "type": "bool", "group": G_SFX},
+		{"key": "death_music_on", "label": "战败音效（阵亡时播）", "type": "bool", "group": G_SFX},
 	])
 	return d
 
@@ -189,12 +198,13 @@ func charges_max_i() -> int:
 
 
 # 专属音乐：阵亡 / 赢下整局（素材由用户给，见 _工具/做音乐_曼巴.py）
+#   空串 = 这次不播，main 那边 play_music("") 直接返回
 func death_music() -> String:
-	return "mamba_death"
+	return "mamba_death" if death_music_on else ""
 
 
 func win_music() -> String:
-	return "mamba_win"
+	return "mamba_win" if win_music_on else ""
 
 
 # 被压制：肘击当场作废、正在飞的也放人（不能把人钉在里面）
@@ -224,6 +234,10 @@ func update(dt: float) -> void:
 	# 禁技（东皇压制）期间：不攒、不肘，手上推着的人也放开
 	if skill_blocked():
 		_end_launch()
+		return
+	if captured_by != null:
+		# 被卷：已经把人推出去的那一记照常走完；不再攒肘/起新的肘击
+		_tick_launch(dt)
 		return
 
 	# ① 蓄力。节奏跟全场统一：套 rate_mult（被减速就攒得慢，和别的技能一个口径）。

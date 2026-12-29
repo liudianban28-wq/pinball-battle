@@ -164,6 +164,12 @@ func interrupt_skill() -> void:
 	#   不再「重新等一个完整间隔」
 
 
+# 暗金甲 + 剑都是自己画的，底圆也在 draw_extra 里补 —— main 不必再垫一层
+# ⚠⚠ 覆盖成 true 的代价：受击闪白、描边、高光全归自己，漏画哪样当场就能看出来
+func has_custom_body() -> bool:
+	return true
+
+
 func param_defs() -> Array:
 	var d := super.param_defs()
 	d.append_array([
@@ -234,6 +240,14 @@ func update(dt: float) -> void:
 	#   ⚠ 放在 `phase_t +=` 之前：压在蓄力中间时，解封后不能接着把半空的巨剑砸下来
 	#     （那一半已经由 interrupt_skill() 收掉了），而是重新走一个完整间隔
 	if skill_blocked():
+		return
+	if captured_by != null:
+		# 被卷：已经起手的阶段推进/下砸照常走完，自己不再出新手
+		phase_t += dt * rate_mult()
+		if phase == Phase.SWING and phase_t >= _phase1_total():
+			_enter_phase2()
+			return
+		_tick_sky(dt)
 		return
 
 	# ⚠ 计时必须放在 sky_pending 的 return 之前。
@@ -1085,6 +1099,16 @@ func draw_extra(ci, _font) -> void:
 		return
 	var r: float = radius
 
+	# 暗金底圆：2026-12-14 之前是 main 画的（那时 has_custom_body 还是 false），
+	# 甲片缝、铆钉、徽记全靠这层托着。现在收回来自画，球库图标才会跟着一起有甲。
+	# ⚠ 这三行必须和 main._draw_world 里那段一致，否则球库和战场会看出两套描边
+	ci.draw_circle(pos, r, color)
+	ci.draw_arc(pos, r - 1.5, 0.0, TAU, 48, Color(0, 0, 0, 0.28), 3.0)
+	ci.draw_circle(pos + Vector2(-r * 0.32, -r * 0.34), r * 0.3, Color(1, 1, 1, 0.10))
+	# 受击闪白：同样从 main 收回来（custom_body 之后 main 不再画）
+	if flash > 0.02:
+		ci.draw_circle(pos, r, Color(1, 1, 1, flash * 0.3))
+
 	_draw_armor(ci)
 
 	# 蓄力发光：整颗球罩一层圣光
@@ -1124,7 +1148,9 @@ func draw_extra(ci, _font) -> void:
 	if sky_pending:
 		_draw_beam(ci, sdir, clampf(sky_t / maxf(sky_charge, 0.05), 0.0, 1.0))
 
-	_draw_held_blade(ci, sdir, lit)
+	# 手里的剑：缩略图里不画 —— 剑长接近 3 倍半径，画进 124px 的球库里会穿出格子
+	if not icon_mode:
+		_draw_held_blade(ci, sdir, lit)
 
 	# 挥剑瞬间的一道白亮刃光
 	if swing_anim >= 0.0 and swing_anim < 0.45:

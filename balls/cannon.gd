@@ -148,6 +148,15 @@ func update(dt: float) -> void:
 	# 这里只负责「压制期间不再起一发新的」
 	if skill_blocked():
 		return
+	if captured_by != null:
+		# 被卷：已经开火的激光照常打完；蓄力/待机不再起新的一发
+		if phase == PH_FIRE:
+			phase_t += dt
+			_track_beam(dt)
+			_fire_ticks(dt)
+			if phase_t >= fire_time:
+				_end_fire()
+		return
 
 	# 蓄力这一段会被冰霜拖慢（rate_mult<1 = 蓄得更久）；
 	# 开火时长不动，不然一被冻激光就赖着不收

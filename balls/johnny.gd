@@ -250,7 +250,7 @@ func update(dt: float) -> void:
 	# ⚠ 封技期间 _cd 原地冻住（用户 2026-12-03），不再偷偷往下读
 	if not skill_blocked():
 		_cd -= dt * rate_mult()
-	if _cd > 0.0 or skill_blocked():
+	if _cd > 0.0 or skill_blocked() or captured_by != null:
 		return
 	if _target == null:
 		return                                   # 没目标就攒着，别空放
@@ -395,7 +395,7 @@ func _fire() -> void:
 
 # 第 i 只手开一枪
 func _shot(i: int) -> void:
-	if skill_blocked():
+	if skill_blocked() or captured_by != null:
 		return
 	_recoil[i] = 0.0
 	_flash[i] = 0.0
@@ -747,7 +747,10 @@ func _draw_body(ci: CanvasItem) -> void:
 
 
 func draw_extra(ci: CanvasItem, _font: Font) -> void:
-	if world == null:
+	# ⚠ 图标里优先看 icon_mode：名单行/参数页身份卡拿的是【名单里的真实例】，
+	#   它们的 world 不是 null —— 只判 world == null 会走进战场分支，
+	#   按世界坐标偏移画到格子外，图标就成了空白（2026-12-28 用户报的）
+	if icon_mode or world == null:
 		_draw_icon(ci)          # 球库 / 图鉴图标：不转，一把枪横在球身上
 		return
 	_draw_battle(ci)

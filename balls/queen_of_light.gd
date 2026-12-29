@@ -341,6 +341,22 @@ func update(dt: float) -> void:
 	# interrupt_skill() 收干净了，这里只管压制期间不再起新的
 	if skill_blocked():
 		return
+	if captured_by != null:
+		# 被卷住：不爆新技能，但已经起手的一律跑完 ——
+		# 太阳舞演出+判定、光矢在途的、彩虹在放的、场上的光箭 FX 全都照常走
+		beam_cd_t = maxf(0.0, beam_cd_t - dt * atk_rate_mult())
+		_update_beams(dt)
+		_sync_arrow_fx()
+		rainbow_cd_t = maxf(0.0, rainbow_cd_t - dt * atk_rate_mult())
+		if is_rainbow_casting():
+			_rainbow_hit()
+		if is_ult_casting():
+			_sync_ult_lowhp()
+			_detect(dt)
+		_tick_lowhp_shake()
+		if is_rainbow_casting() and _rainbow_fx != null and is_instance_valid(_rainbow_fx):
+			_rainbow_fx.pure_mix = 1.0 if is_enraged_low() else 0.0
+		return
 
 	# ── 太阳舞：条满了就放。⚠ 必须排在「别的技能」之前判定：
 	#   放大招的那一帧如果先跑了光矢，这一帧就变成「边放大边放光矢」了
@@ -1059,13 +1075,17 @@ func _detect(dt: float) -> void:
 		var tp: Vector2 = world.world_off + t.pos * zoom
 		var dv: Vector2 = tp - sp
 		var r_px: float = dv.length()
-		if r_px < 1.0:
+		# ⚠ 2026-12-20 用户：吞着自己的雪球必须挨打（之前目标是雪球圆心 ≈ 自己圆心，
+		#   r_px < 1 被跳、或落在刃的根部留白里被 continue → 太阳舞打它「无伤」）
+		var is_captor: bool = (t == captured_by)
+		if r_px < 1.0 and not is_captor:
 			continue
 
 		# 挨打间隔一直在走，没被覆盖也在走（不然下次一进刃就白送一下）
 		var cd: float = maxf(float(_hurt_cd.get(t, 0.0)) - dt, 0.0)
 		var is_pin: bool = t.get("is_pin_proxy") == true
-		var n: int = _blades_on(dv.angle(), r_px, t.hit_radius() * zoom, len_px, gap_px, is_pin)
+		# 吞着自己的雪球：刃从它体内发出，同样豁免根部留白（和戟插在女皇身上一个道理）
+		var n: int = _blades_on(dv.angle(), r_px, t.hit_radius() * zoom, len_px, gap_px, is_pin or is_captor)
 		if n > 0 and cd <= 0.0:
 			hit_multi_max = maxi(hit_multi_max, n)
 			var dmg: float = hit_damage(n)

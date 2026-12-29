@@ -132,6 +132,12 @@ func update(dt: float) -> void:
 	# 这一句只是保证压制期间不再起新的一棍
 	if skill_blocked():
 		return
+	if captured_by != null:
+		# 被卷：扔出去的棒子照常走完；自己不再蓄新棍
+		_update_staffs(dt)
+		if pending_death:
+			husk = minf(1.0, husk + dt * 0.8)
+		return
 
 	if not pending_death:
 		charge_t += dt * rt

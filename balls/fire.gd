@@ -146,6 +146,10 @@ func _update_trail(dt: float) -> void:
 		_seg_from = pos
 		_seg_open = true
 		return
+	if captured_by != null:
+		# 被卷住：球被钉在雪球里不挪窝，不铺新火段（旧段上面已按寿命走完）
+		_seg_from = pos
+		return
 	if pos.distance_to(_seg_from) >= SEG_STEP:
 		trail.append({"a": _seg_from, "b": pos, "t": 0.0})
 		_seg_from = pos

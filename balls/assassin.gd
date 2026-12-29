@@ -62,7 +62,7 @@ func update(dt: float) -> void:
 	# 被压制：剑当场停转，也不再做扇形判定。
 	#   ⚠ 这一句必须放在 `_swing_sword()` 之前 —— 转速是不清 0 的，只是这一帧不推，
 	#     解封后从原来的相位继续转，不会「卡在某个角上」
-	if skill_blocked():
+	if skill_blocked() or captured_by != null:
 		return
 	var prev_angle := sword_angle
 	sword_speed = minf(sword_speed + sword_accel * dt, sword_speed_max)

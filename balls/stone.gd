@@ -41,6 +41,42 @@ var burst_flash := 0.0       # 刚甩完石头时球本身闪一下
 const BURST_LIFE := 0.42     # 爆裂特效持续多久
 const ROCK_SEG := 7          # 巨石画成几边形
 
+# ── 泥土爆炸序列帧（pixelfx · explosions/028_dirt-explosion）──────────
+# ⚠⚠⚠ 贴图必须 preload，绝不在 _draw() 里 load() —— 同帧采样会拿到纯白
+const DIRT_SHEET := preload("res://特效/sheets/explosions/028_dirt-explosion.png")
+const DIRT_FW := 260.0
+const DIRT_FH := 240.0
+const DIRT_COLS := 11
+# ⚠⚠⚠ 素材一共 109 帧 / 30fps ≈ 3.6 秒，我们只有 0.42 秒可用。
+#   照 1:1 从帧 0 播 = 只看到前 12%，永远是「刚冒火星」那点小东西，炸不开。
+#   所以【跳帧】：从第 8 帧起，每帧跨 4 格，13 张走完 8→56（起爆亮 → 最大烟团）。
+const DIRT_FIRST := 8
+const DIRT_STEP := 4
+const DIRT_COUNT := 13
+
+# 本体轮廓：12 个顶点的半径系数。固定表，不随帧抖 —— 石头不该像果冻
+const BODY_DIR := [1.000, 0.902, 1.058, 0.948, 1.072, 0.876,
+	1.030, 0.939, 1.065, 0.911, 1.014, 0.955]
+# 顶点角度的偏移（圈数，±0.03 圈 ≈ ±11°）。
+# ⚠⚠ 12 个顶点严格按 1/12 等分 → 三角扇看着就是「披萨切块」。
+#   真要块面感，角度必须不齐，棱面才有大有小。
+const BODY_ANG := [0.000, 0.021, -0.014, 0.030, -0.009, 0.017,
+	-0.025, 0.008, 0.026, -0.019, 0.012, -0.030]
+# 裂纹：三条折线（单位坐标，乘半径）
+const BODY_CRACK := [
+	[Vector2(0.62, -0.18), Vector2(0.34, -0.02), Vector2(0.16, 0.20)],
+	[Vector2(-0.26, -0.66), Vector2(-0.12, -0.36), Vector2(-0.24, -0.08)],
+	[Vector2(0.70, 0.44), Vector2(0.44, 0.36), Vector2(0.26, 0.54)],
+	[Vector2(-0.58, 0.34), Vector2(-0.38, 0.44), Vector2(-0.22, 0.62)],
+]
+# 表面麻点：固定位置，十来个就够，多了像斑点狗
+const BODY_PORE := [
+	Vector2(-0.30, -0.26), Vector2(0.14, -0.40), Vector2(0.40, -0.10),
+	Vector2(-0.12, 0.10), Vector2(0.26, 0.30), Vector2(-0.44, 0.06),
+	Vector2(0.02, -0.58), Vector2(-0.20, 0.46), Vector2(0.54, 0.20),
+	Vector2(-0.62, -0.30),
+]
+
 
 func _init() -> void:
 	display_name = "石头球"
@@ -51,6 +87,17 @@ func _init() -> void:
 	mass = 150.0
 	travel_speed = 500.0
 	contact_damage = 1.5
+
+
+# 本体是 12 棱面石头，自带完整外形 —— 不需要 main 再垫一层实心圆、描边和高光。
+# ⚠⚠ 覆盖成 true 之后，受击闪白也归自己画了（见 draw_extra 末尾），漏了就是「打不出白闪」
+func has_custom_body() -> bool:
+	return true
+
+
+# 棱面最远顶到 1.072r，外面还有半条硬边 → 球库/图鉴按 1.12 缩一档，否则外圈被裁平
+func icon_margin() -> float:
+	return 1.12
 
 
 func on_spawn() -> void:
@@ -157,11 +204,15 @@ func _burst() -> void:
 	#   ⚠⚠ 但「回到满速、重新减速」这一步必须照样走（2026-12-05 修 bug）：
 	#     以前这里直接 return，slow_t 就停在末尾、run_speed 卡死在 0。
 	#     _burst 是唯一的重启点 → 被沉默一下就【永久站死】，解封了也再滚不起来
-	if skill_blocked():
+	if skill_blocked() or captured_by != null:
+		# 被卷：已飞出去的石块照常走；不再起新一轮爆石
 		_restart_roll()
 		return
 	burst_count += 1
 	burst_flash = 1.0
+	# 甩出那一瞬的音效（wav 零预热，当帧就响）。音高抖一点，别每轮一模一样
+	if world != null:
+		world.play_sfx("stone_burst", pos, 0.0, fx_randf_range(0.94, 1.06))
 	# 甩一轮 = 一次技能发动（分母 +1）
 	_rock_round += 1
 	note_skill_cast()
@@ -298,7 +349,26 @@ func _rock_hit(p: Vector2):
 func _blast(p: Vector2) -> void:
 	if world == null:
 		return
-	bursts.append({"p": p, "t": 0.0})
+	# 碎石（2026-12-14 重做）：10 块，方向抖一点、大小和初速各不相同。
+	# ⚠ 走 fx_randf_range 而不是 world.rng —— 这纯是视觉，不该影响战局随机序列，
+	#   否则同一个 seed 的回放会因为画了几块石子而分叉。
+	var br: float = maxf(rock_blast_r, 20.0)
+	var shards: Array = []
+	for i in 10:
+		var a: float = TAU * float(i) / 10.0 + fx_randf_range(-0.24, 0.24)
+		var sp: float = br * fx_randf_range(3.0, 6.4)
+		shards.append({
+			"p": Vector2.ZERO,
+			"v": Vector2(cos(a), sin(a)) * sp,
+			"spin": fx_randf_range(0.0, TAU),
+			"sz": br * fx_randf_range(0.16, 0.30),
+		})
+	# 小石块炸开那一下的音效（2026-12-15 用户：小的用清脆那版，本体才用厚重那版）
+	#   ⚠ 放在 rock_blast <= 0 那句 return 之前：炸裂是「砸到就炸」，
+	#     跟有没有范围伤害无关，别让调成 0 伤就变哑巴
+	#   ⚠ 音高/音量带点抖动，几块石头同帧炸开不会听着像复读
+	world.play_sfx("stone_rock_boom", p, -2.0, fx_randf_range(0.90, 1.12))
+	bursts.append({"p": p, "t": 0.0, "shards": shards})
 
 	if rock_blast <= 0.0:
 		return
@@ -316,6 +386,14 @@ func _update_bursts(dt: float) -> void:
 	var keep: Array = []
 	for b in bursts:
 		b["t"] = float(b["t"]) + dt
+		# 碎石：阻尼 + 轻微重力 + 自转，落下去的过程才有重量
+		for s in b.get("shards", []):
+			var vv: Vector2 = s["v"]
+			s["p"] = (s["p"] as Vector2) + vv * dt
+			vv *= pow(0.02, dt)                 # ≈ 每秒衰减到 2%
+			vv.y += 320.0 * dt
+			s["v"] = vv
+			s["spin"] = float(s["spin"]) + dt * 9.5
 		if float(b["t"]) < BURST_LIFE:
 			keep.append(b)
 	bursts = keep
@@ -328,14 +406,18 @@ func _update_bursts(dt: float) -> void:
 func draw_extra(ci, _font) -> void:
 	var r := radius
 
-	# 石头棱角：在圆球外面套一层不规则的多边形，看着是块石头而不是玻璃球
-	var pts := PackedVector2Array()
-	for i in 7:
-		var a: float = TAU * float(i) / 7.0 + 0.35
-		var rr: float = r * (0.93 + 0.075 * sin(float(i) * 2.1))
-		pts.append(pos + Vector2(cos(a), sin(a)) * rr)
-	ci.draw_colored_polygon(pts, Color(0.26, 0.25, 0.23, 0.34))
-	ci.draw_polyline(pts, Color(0.16, 0.15, 0.14, 0.45), 3.0, true)
+	# 岩石本体（2026-12-14 重做）：12 棱面 + 假想光源 + 裂纹 + 麻点，
+	# 不再是「圆球外面套一层半透明七边形」
+	_draw_stone_body(ci, pos, r)
+
+	# 受击闪白：main 因为 has_custom_body 不再画，自己补（不然石头挨打一点反应都没有）
+	if flash > 0.02:
+		ci.draw_circle(pos, r * 0.99, Color(1, 1, 1, flash * 0.34))
+
+	# ── 下面全是「战场状态」，缩略图里一律不画 ──
+	# 球库格子就 124px，减速环顶在 r+14 会把格子撑爆，而且静态预览里那个环是假的
+	if icon_mode:
+		return
 
 	# 减速进度：还剩多久停死。越接近停止环越亮，预告要炸了
 	var left: float = clampf(1.0 - slow_t / maxf(slow_time, 0.01), 0.0, 1.0)
@@ -357,30 +439,154 @@ func draw_extra(ci, _font) -> void:
 
 	# 巨石
 	for rk in rocks:
-		_draw_rock(ci, rk["pos"], float(rk["spin"]))
+		_draw_rock(ci, rk["pos"], float(rk["spin"]), rock_radius(),
+			rk.get("vel", Vector2.ZERO))
 
 	# 爆裂
 	for b in bursts:
-		var t: float = clampf(float(b["t"]) / BURST_LIFE, 0.0, 1.0)
-		var fade: float = 1.0 - t
-		var p: Vector2 = b["p"]
-		ci.draw_arc(p, rock_blast_r * (0.25 + 0.85 * t), 0.0, TAU, 40,
-			Color(1.0, 0.88, 0.66, 0.55 * fade), 8.0 * fade + 1.0)
-		ci.draw_arc(p, rock_blast_r * (0.15 + 0.55 * t), 0.0, TAU, 40,
-			Color(1.0, 0.97, 0.88, 0.80 * fade), 3.0 * fade + 0.8)
-		ci.draw_circle(p, rock_blast_r * 0.22 * fade, Color(1.0, 0.95, 0.82, 0.55 * fade))
+		_draw_burst(ci, b)
 
 
-func _draw_rock(ci, p: Vector2, spin: float) -> void:
-	var rr: float = rock_radius()
+# 岩石本体：12 棱面 + 假想光源 + 裂纹 + 麻点。
+# ⚠ 关键是「分面」而不是「一圈描边」—— 石头立体的感觉全来自每块棱面的明暗差。
+func _draw_stone_body(ci, c: Vector2, rr: float) -> void:
+	var n: int = BODY_DIR.size()
+	var v := PackedVector2Array()
+	for i in n:
+		var a: float = TAU * (float(i) / float(n) + float(BODY_ANG[i])) - PI * 0.42
+		v.append(c + Vector2(cos(a), sin(a)) * (rr * float(BODY_DIR[i])))
+
+	# ① 暗底：先铺满，防三角形之间露缝
+	ci.draw_circle(c, rr * 1.01, Color(0.13, 0.115, 0.10))
+
+	# ② 棱面：光从左上打，每个扇区按中点方向投影算亮度
+	var light := Vector2(-0.60, -0.80).normalized()
+	var dk := Color(0.200, 0.176, 0.150)
+	var lt := Color(0.585, 0.545, 0.485)
+	for i in n:
+		var p1: Vector2 = v[i]
+		var p2: Vector2 = v[(i + 1) % n]
+		var mid: Vector2 = ((p1 + p2) * 0.5 - c).normalized()
+		var k: float = clampf(mid.dot(light) * 0.58 + 0.50, 0.0, 1.0)
+		ci.draw_colored_polygon(PackedVector2Array([c, p1, p2]), dk.lerp(lt, k))
+
+	# ③ 受光面：左上偏心柔光。
+	#   ⚠⚠ 不能只画一两层 draw_circle —— 硬边圆一叠就是一坨明显的「贴了个圆盘」。
+	#   用 12 圈同心、半径递减、alpha 恒定地累加，出来的才是连续渐变。
+	var lo := c + Vector2(-rr * 0.28, -rr * 0.32)
+	for i in 12:
+		var k2: float = 1.0 - float(i) / 12.0
+		ci.draw_circle(lo, rr * 0.60 * k2 + 1.0, Color(1.0, 0.96, 0.86, 0.016))
+
+	# ④ 裂纹：从边缘扎向中心的折线。太细就等于没有，宽度跟着半径走
+	for ck in BODY_CRACK:
+		var line := PackedVector2Array()
+		for q in ck:
+			line.append(c + (q as Vector2) * rr)
+		ci.draw_polyline(line, Color(0.07, 0.058, 0.045, 0.80), maxf(2.6, rr * 0.055), true)
+		# 裂缝下沿一道极细的受光，缝才有深度，不然就是画了条黑线
+		var lit := PackedVector2Array()
+		for q in ck:
+			lit.append(c + (q as Vector2) * rr + Vector2(0.0, maxf(1.2, rr * 0.026)))
+		ci.draw_polyline(lit, Color(1.0, 0.94, 0.80, 0.16), maxf(1.2, rr * 0.022), true)
+
+	# ⑤ 麻点：小凹坑，暗孔 + 下沿一点反光
+	for q in BODY_PORE:
+		var pp: Vector2 = c + (q as Vector2) * rr
+		ci.draw_circle(pp, rr * 0.035, Color(0.10, 0.085, 0.07, 0.55))
+		ci.draw_circle(pp + Vector2(0.0, rr * 0.028), rr * 0.026, Color(1.0, 0.95, 0.86, 0.10))
+
+	# ⑥ 轮廓：外侧环境反光 + 硬边
+	ci.draw_polyline(v, Color(1.0, 0.94, 0.80, 0.10), rr * 0.085, true)
+	ci.draw_polyline(v, Color(0.085, 0.075, 0.06, 0.90), 3.2, true)
+
+
+func _draw_rock(ci, p: Vector2, spin: float, rr: float, vel: Vector2) -> void:
+	# 拖尾：沿速度反方向的连续尘锥。
+	#   ⚠ 别用 4 个间距比半径大的圆 —— 那种串起来是「一串珠子」，不是拖尾。
+	if vel.length_squared() > 1.0:
+		var back: Vector2 = -vel.normalized()
+		for i in 8:
+			var f: float = float(i) / 8.0
+			ci.draw_circle(p + back * (rr * (0.32 + 0.20 * float(i))),
+				rr * (0.62 - 0.075 * float(i)), Color(0.72, 0.66, 0.56, 0.085 - 0.009 * float(i)))
+
+	var n := ROCK_SEG
 	var pts := PackedVector2Array()
-	for i in ROCK_SEG:
-		var a: float = spin + TAU * float(i) / float(ROCK_SEG)
-		var k: float = rr * (0.90 + 0.16 * sin(float(i) * 2.7 + spin))
+	for i in n:
+		var a: float = spin + TAU * float(i) / float(n)
+		var k: float = rr * (0.87 + 0.19 * sin(float(i) * 2.7 + spin * 1.6))
 		pts.append(p + Vector2(cos(a), sin(a)) * k)
-	ci.draw_colored_polygon(pts, Color("#6f6a61"))
-	ci.draw_polyline(pts, Color(0.30, 0.28, 0.25, 0.9), 2.0, true)
-	ci.draw_circle(p + Vector2(-rr * 0.25, -rr * 0.28), rr * 0.32, Color(1, 1, 1, 0.18))
+
+	ci.draw_circle(p, rr * 0.98, Color(0.12, 0.105, 0.09))
+	var light := Vector2(-0.55, -0.78).normalized()
+	var dk := Color(0.20, 0.18, 0.155)
+	var lt := Color(0.62, 0.58, 0.515)
+	for i in n:
+		var p1: Vector2 = pts[i]
+		var p2: Vector2 = pts[(i + 1) % n]
+		var mid: Vector2 = ((p1 + p2) * 0.5 - p).normalized()
+		var k2: float = clampf(mid.dot(light) * 0.58 + 0.50, 0.0, 1.0)
+		ci.draw_colored_polygon(PackedVector2Array([p, p1, p2]), dk.lerp(lt, k2))
+	ci.draw_polyline(pts, Color(0.07, 0.06, 0.05, 0.92), 2.4, true)
+	# 转动时高光跟着扫过去，不然就是一坨死疙瘩
+	var hd: Vector2 = Vector2(cos(spin * 0.8 - 2.2), sin(spin * 0.8 - 2.2))
+	ci.draw_circle(p + hd * (rr * 0.42), rr * 0.20, Color(1.0, 0.97, 0.90, 0.16))
+
+
+func _draw_burst(ci, b: Dictionary) -> void:
+	var t: float = clampf(float(b["t"]) / BURST_LIFE, 0.0, 1.0)
+	var p: Vector2 = b["p"]
+	var br: float = maxf(rock_blast_r, 20.0)
+
+	# ① 泥土序列帧：铺在底下给体积（素材是俯视地面爆）
+	#   ⚠⚠ 这素材帧内留白极大 —— 260×240 的格子里图案只占 180 宽、且贴着下边。
+	#   所以不能「格子的四角等于爆裂范围」地铺，得按【内容宽度 180】定标，
+	#   再把源图里的爆点 (130, 215) 对上 p，否则炸点会飘到画面偏上一截。
+	var idx: int = clampi(int(t * float(DIRT_COUNT)), 0, DIRT_COUNT - 1)
+	var fi: int = DIRT_FIRST + idx * DIRT_STEP
+	var sx: float = float(fi % DIRT_COLS) * DIRT_FW
+	var sy: float = float(fi / DIRT_COLS) * DIRT_FH
+	var sc: float = br * (2.00 + 1.30 * t) / 180.0
+	var org: Vector2 = p - Vector2(130.0, 215.0) * sc
+	var a1: float = clampf(1.25 - t * 1.30, 0.0, 1.0)
+	ci.draw_texture_rect_region(DIRT_SHEET,
+		Rect2(org, Vector2(DIRT_FW, DIRT_FH) * sc),
+		Rect2(Vector2(sx, sy), Vector2(DIRT_FW, DIRT_FH)),
+		Color(1.0, 0.985, 0.95, a1))
+
+	# ② 冲击波：快白环 + 慢暖环（半径得压过烟团，不然整个被埋在尘里）
+	var fade: float = 1.0 - t
+	ci.draw_arc(p, br * (0.40 + 1.15 * t), 0.0, TAU, 48,
+		Color(1.0, 0.97, 0.90, 0.80 * fade), 4.0 * fade + 1.2)
+	ci.draw_arc(p, br * (0.24 + 0.78 * t), 0.0, TAU, 48,
+		Color(1.0, 0.82, 0.55, 0.50 * fade * fade), 7.5 * fade + 1.0)
+
+	# ③ 中心白闪（前 30%）
+	if t < 0.30:
+		var f2: float = 1.0 - t / 0.30
+		ci.draw_circle(p, br * 0.42 * f2, Color(1.0, 0.98, 0.92, 0.55 * f2))
+
+	# ④ 碎石飞散
+	for s in b.get("shards", []):
+		_draw_shard(ci, p + (s["p"] as Vector2), float(s["spin"]),
+			float(s["sz"]), 1.0 - t)
+
+
+func _draw_shard(ci, p: Vector2, spin: float, sz: float, life: float) -> void:
+	if life <= 0.0 or sz <= 0.2:
+		return
+	var n := 5
+	var pts := PackedVector2Array()
+	for i in n:
+		var a: float = spin + TAU * float(i) / float(n)
+		var k: float = sz * (0.72 + 0.34 * sin(float(i) * 2.3 + spin * 1.9))
+		pts.append(p + Vector2(cos(a), sin(a)) * k)
+	# ⚠ 深棕的小块压在深色场地上等于看不见 —— 底色得比本体亮一档，再补一圈受光边
+	var af: float = clampf(life * 1.35, 0.0, 1.0)
+	ci.draw_colored_polygon(pts, Color(0.455, 0.415, 0.355, af))
+	ci.draw_polyline(pts, Color(1.0, 0.93, 0.76, af * 0.30), maxf(1.0, sz * 0.16), true)
+	ci.draw_polyline(pts, Color(0.10, 0.09, 0.075, af * 0.85), 1.2, true)
 
 
 # 给侧边数据卡用的一句话状态

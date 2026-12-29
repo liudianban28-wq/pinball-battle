@@ -137,7 +137,8 @@ func update(dt: float) -> void:
 		_sparks.clear()
 		return
 
-	if skill_blocked():
+	if skill_blocked() or captured_by != null:
+		# 被卷：在飞的箭在门控之前已经 tick；这里只是不再拉弓放新箭
 		return
 
 	# ⚠ 开火冷却要过 rate_mult()：被冰霜叠层之后拉弓就慢一拍。

@@ -221,6 +221,13 @@ func update(dt: float) -> void:
 	if skill_blocked():
 		_update_blasts(dt)      # 纯视觉，让它自然放完，别僵在半空中
 		return
+	if captured_by != null:
+		# 被卷：已经拉出去的炸弹、铺好的持续区、爆炸照常走；不再攒新的发射
+		_tick_shield(dt, rt)
+		_update_bombs(dt)
+		_update_dots(dt, rt)
+		_update_blasts(dt)
+		return
 
 	_tick_charge(dt, rt)
 	_tick_shield(dt, rt)
